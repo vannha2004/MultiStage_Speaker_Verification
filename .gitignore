@@ -6,3 +6,15 @@ __pycache__/
 # Vector DB runtime files
 *.faiss
 *.pkl
+
+# Project specific
+registered_voices/
+source/models/
+*.wav
+*.m4a
+*.webm
+*.txt
+.agent/
+.gemini/
+*.tmp
+temp/

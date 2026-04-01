@@ -43,6 +43,8 @@ class ZipformerASR:
         
         s = self.recognizer.create_stream()
         samples, sample_rate = librosa.load(audio_path, sr=16000, mono=True)
+        samples = np.ascontiguousarray(samples, dtype=np.float32)
+        print(f"STT Audio shape: {samples.shape}, Duration: {len(samples)/16000:.2f}s, MaxAmp: {np.max(np.abs(samples)):.4f}")
         
         s.accept_waveform(sample_rate, samples)
         self.recognizer.decode_stream(s)

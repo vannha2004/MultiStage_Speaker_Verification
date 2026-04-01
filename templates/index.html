@@ -1,79 +1,60 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="HaUI Chatbot - Hỗ trợ sinh viên Đại học Công nghiệp Hà Nội">
-    <meta name="theme-color" content="#0056b3">
-    <title>HaUI Chatbot | Hỗ trợ sinh viên</title>
+    <title>Voice Multi-Factor Auth</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 </head>
+
 <body>
-    <div class="chat-container">
-        <div class="header">
-            <img src="/static/haui_logo.png" alt="HaUI Logo" loading="eager">
-            <div class="header-text">
-                <h3>Hỗ trợ sinh viên HaUI</h3>
-                <small class="header-subtitle">Chatbot Thông Minh</small>
-            </div>
-        </div>
-        
-        <div class="chat-box" id="chat-box">
-            <div class="message bot welcome-message">
-                <div class="avatar">
-                    <div class="avatar-inner bot-avatar">
-                        <i class="fas fa-robot"></i>
-                    </div>
-                </div>
-                <div class="content">
-                    <strong>Xin chào! 👋</strong> Tôi là Chatbot của nhóm Flop. 
-                    <br>Tôi có thể giúp bạn:
-                    <ul>
-                        <li>Trả lời câu hỏi về HaUI</li>
-                        <li>Hướng dẫn thủ tục hành chính</li>
-                        <li>Tư vấn học tập và đào tạo</li>
-                        <li>Thông tin về học bổng, hoạt động</li>
-                        <li>Và nhiều hơn nữa...</li>
-                    </ul>
-                    Hãy hỏi tôi bất cứ điều gì!
-                </div>
-            </div>
-        </div>
+    <div class="mfa-container">
+        <h2>Xác thực bằng Giọng nói Đa tầng</h2>
+        <p class="subtitle">Bảo mật nhận diện người và chống phát lại bằng STT</p>
 
-        <div class="input-area">
-            <div class="input-tools">
-                <button id="mic-btn" class="mic-btn" 
-                        onmousedown="startRecording()" 
-                        onmouseup="stopRecording()" 
-                        onmouseleave="stopRecording()"
-                        title="Nhấn giữ để ghi âm">
-                    <i class="fas fa-microphone"></i>
-                </button>
-
-                <button id="enroll-btn" class="mic-btn" 
-                        onmousedown="startEnroll()" 
-                        onmouseup="stopEnroll()" 
-                        onmouseleave="stopEnroll()"
-                        title="Đăng ký giọng nói">
-                    <i class="fas fa-fingerprint"></i>
-                </button>
-            </div>
-            
-            <input type="text" 
-                   id="user-input" 
-                   placeholder="Nhập câu hỏi hoặc nhấn mic để nói..." 
-                   onkeypress="handleEnter(event)"
-                   autocomplete="off"
-                   aria-label="Nhập câu hỏi">
-            
-            <button id="send-btn" class="send-btn" onclick="sendMessage()" title="Gửi tin nhắn">
-                <i class="fas fa-paper-plane"></i>
+        <div class="card" id="step1">
+            <h3>Bước 1: Đăng ký giọng mẫu</h3>
+            <p>Nhập tên của bạn, sau đó nhấn và giữ nút ghi âm bên dưới để đọc một câu bất kỳ để lưu giọng mẫu.</p>
+            <input type="text" id="username" placeholder="Nhập tên đăng nhập (vd: Nguyễn Văn A)" class="input-text">
+            <br>
+            <button id="enroll-btn" class="mic-btn" onmousedown="startEnroll()" onmouseup="stopEnroll()"
+                onmouseleave="stopEnroll()" title="Nhấn và giữ để ghi âm lời thoại mẫu">
+                <i class="fas fa-microphone"></i> Ghi âm & Đăng Ký
             </button>
+            <audio id="enroll-audio-playback" controls style="display: none; margin-top: 10px; width: 100%;"></audio>
+            <div id="enroll-status" class="status-msg">Chưa đăng ký</div>
+        </div>
+
+        <div class="card" id="step2">
+            <h3>Bước 2: Xác thực đa tầng</h3>
+            <p>Hệ thống sẽ cung cấp một đoạn văn bản yêu cầu bạn đọc. Việc này đảm bảo bạn đúng là người đó, và không phát lại một đoạn ghi âm có sẵn.</p>
+            <p style="color: red; font-weight: bold;">⚠️ CHÚ Ý: Bạn BẮT BUỘC phải đọc nhấn mạnh (đọc to hơn hẳn) vào những từ được IN HOA.</p>
+
+            <button id="get-phrase-btn" class="action-btn" onclick="fetchPhrase()">
+                Lấy câu kiểm tra
+            </button>
+
+            <div id="phrase-box" class="phrase-box" style="display: none;">
+                <strong>Vui lòng đọc dòng sau:</strong>
+                <p id="target-phrase" class="phrase-text"></p>
+
+                <button id="auth-btn" class="mic-btn auth-mic" onmousedown="startAuth()" onmouseup="stopAuth()"
+                    onmouseleave="stopAuth()" title="Nhấn và giữ để đọc câu hiển thị">
+                    <i class="fas fa-microphone"></i> Ghi âm & Xác thực
+                </button>
+            </div>
+
+        </div>
+
+        <div class="card log-card">
+            <h3>Kết quả</h3>
+            <div id="result-log">Chờ thực hiện...</div>
         </div>
     </div>
 
     <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
+
 </html>
