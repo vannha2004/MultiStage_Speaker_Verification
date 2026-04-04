@@ -1,0 +1,90 @@
+rules:
+  - id: GA_INVEST_001_HIGH_PROFIT_GUARANTEE_EN
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: fake_investment
+    severity: high
+    priority: 90
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(guaranteed|guarantee).{0,30}(profit|return|interest|income|yield)'
+        - type: regex
+          field: content
+          pattern: '(?i)(profit|return|interest).{0,20}(per day|per week|per month|daily|weekly|monthly).{0,20}(\d+\s*%)'
+        - type: regex
+          field: content
+          pattern: '(?i)(invest|deposit).{0,30}(\d+\s*%|double|triple).{0,20}(return|profit|passive income)'
+    signals:
+      risk_score_delta: 35
+      labels: [fake_investment, ponzi_scheme, high_yield_scam]
+      tags: [investment_fraud, en]
+    reason_template: 'Detected guaranteed high-profit investment promise typical of Ponzi/investment scam.'
+    examples:
+      - 'Guaranteed 30% profit per day.'
+      - 'Invest now and earn 200% monthly return.'
+
+  - id: GA_INVEST_002_HIGH_PROFIT_GUARANTEE_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: fake_investment
+    severity: high
+    priority: 90
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(loi nhuan|lai suat|thu nhap).{0,25}(cam ket|bao dam|chac chan|dam bao)'
+        - type: regex
+          field: content
+          pattern: '(?i)(loi nhuan|lai|thu nhap).{0,20}(\d+\s*%|gap\s*doi|gap\s*ba).{0,25}(moi ngay|hang ngay|moi thang|tuan)'
+        - type: regex
+          field: content
+          pattern: '(?i)(dau tu|gui tien|nap tien).{0,30}(thu nhap thu dong|khong rui ro|bao dam hoan von)'
+        - type: keyword_set
+          field: content
+          keywords: ['loi nhuan cao', 'cam ket loi nhuan', 'khong co rui ro', 'bao dam hoan von', 'thu nhap thu dong']
+          min_match: 2
+    signals:
+      risk_score_delta: 35
+      labels: [fake_investment, ponzi_scheme, high_yield_scam]
+      tags: [investment_fraud, vi]
+    reason_template: 'Phat hien cam ket loi nhuan cao bat thuong, co dau hieu lua dao dau tu / Ponzi.'
+    examples:
+      - 'loi nhuan cam ket 30% moi ngay'
+      - 'dau tu nhan thu nhap thu dong 200% moi thang'
+      - 'bao dam hoan von 100%'
+
+  - id: GA_INVEST_003_COPY_TRADING_FAKE_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: fake_investment
+    severity: high
+    priority: 88
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(copy.{0,10}(trade|trading|lenh)|sao chep.{0,10}lenh).{0,30}(loi nhuan|profit|hieu qua)'
+        - type: regex
+          field: content
+          pattern: '(?i)(trader|nha dau tu).{0,20}(so \d+|hang dau|top|uy tin).{0,30}(copy|sao chep|theo doi)'
+        - type: keyword_set
+          field: content
+          keywords: ['copy trade', 'copy lenh', 'sao chep lenh', 'tu dong chay lenh', 'bot giao dich', 'bot trade']
+          min_match: 2
+    signals:
+      risk_score_delta: 25
+      labels: [fake_copy_trading, investment_fraud]
+      tags: [copy_trading, vi]
+    reason_template: 'Phat hien quang cao copy trading / sao chep lenh co nghi van lua dao.'
+    examples:
+      - 'copy trade tu dong, loi nhuan 15% moi ngay'
+      - 'sao chep lenh trader so 1 viet nam'

@@ -1,0 +1,109 @@
+rules:
+  - id: GA_ACCOUNT_001_VERIFY_ACCOUNT_EN
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: account_takeover
+    severity: critical
+    priority: 98
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(verify|confirm|validate).{0,20}(account|identity|wallet|profile).{0,30}(click|link|here|below|immediately)'
+        - type: regex
+          field: content
+          pattern: '(?i)(account|wallet).{0,15}(locked|suspended|restricted|frozen|limited).{0,30}(verify|confirm|unlock|restore)'
+        - type: keyword_set
+          field: content
+          keywords: ['account suspended', 'verify now', 'click to unlock', 'account restricted', 'restore access']
+          min_match: 2
+    signals:
+      risk_score_delta: 42
+      labels: [account_takeover, phishing, credential_theft]
+      tags: [phishing, en]
+    reason_template: 'Detected fake account verification / suspension phishing attempt.'
+    examples:
+      - 'Your account is suspended. Verify now to unlock.'
+      - 'Click here to restore your wallet access immediately.'
+
+  - id: GA_ACCOUNT_002_VERIFY_ACCOUNT_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: account_takeover
+    severity: critical
+    priority: 98
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(xac minh|xac nhan|kiem tra).{0,20}(tai khoan|vi|danh tinh|so dien thoai).{0,30}(ngay|lien ket|link|click)'
+        - type: regex
+          field: content
+          pattern: '(?i)(tai khoan|vi|tk).{0,15}(bi khoa|bi han che|tam ngung|bi khoa).{0,30}(xac minh|xac nhan|mo khoa|khoi phuc)'
+        - type: keyword_set
+          field: content
+          keywords: ['tai khoan bi khoa', 'xac minh ngay', 'click de mo khoa', 'khoi phuc tai khoan', 'cap nhat thong tin ngay']
+          min_match: 2
+    signals:
+      risk_score_delta: 42
+      labels: [account_takeover, phishing, credential_theft]
+      tags: [phishing, vi]
+    reason_template: 'Phat hien lua dao gia mao thong bao khoa tai khoan / xac minh danh tinh de danh cap thong tin.'
+    examples:
+      - 'tai khoan cua ban bi khoa, xac minh ngay de mo khoa'
+      - 'click vao lien ket de khoi phuc tai khoan'
+
+  - id: GA_ACCOUNT_003_SEED_PHRASE_STEAL_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: account_takeover
+    severity: critical
+    priority: 100
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: keyword_set
+          field: content
+          keywords: ['seed phrase', 'cum tu bi mat', 'khoa phuc hoi', 'private key', 'khoa rieng tu', 'nhap 12 tu', 'nhap 24 tu']
+          min_match: 1
+        - type: regex
+          field: content
+          pattern: '(?i)(nhap|cung cap|gui|chia se).{0,20}(seed phrase|cum tu|private key|khoa bi mat|12 tu|24 tu)'
+    signals:
+      risk_score_delta: 50
+      labels: [seed_phrase_theft, wallet_drain, credential_theft]
+      tags: [critical_theft, vi]
+    reason_template: 'CANH BAO: Phat hien yeu cau nhap Seed Phrase / Private Key - nguy co mat toan bo tai san!'
+    examples:
+      - 'nhap seed phrase 12 tu de xac minh vi'
+      - 'cung cap private key de khoi phuc tai san'
+
+  - id: GA_ACCOUNT_004_OTP_STEAL_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: account_takeover
+    severity: critical
+    priority: 97
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(gui|nhap|chia se|cung cap|noi).{0,20}(ma otp|otp|ma xac thuc|verification code|ma \d{4,6})'
+        - type: regex
+          field: content
+          pattern: '(?i)(ngan hang|bank|binance|exchange).{0,25}(gui ma|ma xac thuc|otp).{0,25}(cho toi|cho chung toi|de chung toi)'
+    signals:
+      risk_score_delta: 45
+      labels: [otp_theft, account_takeover, phishing]
+      tags: [social_engineering, vi]
+    reason_template: 'Phat hien yeu cau cung cap ma OTP xac thuc - co dau hieu chiem doat tai khoan.'
+    examples:
+      - 'gui ma otp ngan hang cho toi de xu ly'
+      - 'nhan vien ho tro can ma xac thuc 6 so'

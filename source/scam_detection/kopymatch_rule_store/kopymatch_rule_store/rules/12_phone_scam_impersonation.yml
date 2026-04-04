@@ -1,0 +1,90 @@
+rules:
+  # ────────────────────────────────────────────────────────────
+  #  Giả danh công an / cơ quan nhà nước (162+89+81+79 entries)
+  # ────────────────────────────────────────────────────────────
+  - id: GA_PHONE_001_FAKE_POLICE_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: phone_impersonation
+    severity: critical
+    priority: 97
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(cong an|canh sat|co quan dieu tra|vien kiem sat|toa an|bo cong an).{0,40}(lien quan|dinh liu|nghi van|so do|tai khoan|truyen hoan|tam giu|phong toa)'
+        - type: regex
+          field: content
+          pattern: '(?i)(doi truong|trung ta|thieu ta|dai ta|dieu tra vien|kiem sat vien).{0,30}(goi|thong bao|yeu cau|canh bao)'
+        - type: keyword_set
+          field: content
+          keywords: ['cong an', 'co quan dieu tra', 'lenh bat', 'trat toa', 'phong toa tai khoan', 'thu hoi tai san', 'rua tien']
+          min_match: 2
+    signals:
+      risk_score_delta: 45
+      labels: [fake_police, government_impersonation, phone_scam]
+      tags: [impersonation, vi, phone_scam]
+    reason_template: 'Phat hien gia danh cong an / co quan dieu tra de de doa va chiem doat tai san.'
+    examples:
+      - 'day la cong an, tai khoan cua ban lien quan den vu rua tien'
+      - 'doi truong goi thong bao lenh phong toa tai khoan'
+
+  - id: GA_PHONE_002_FAKE_GOV_AGENCY_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: phone_impersonation
+    severity: critical
+    priority: 95
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(co quan thue|bao hiem xa hoi|bhxh|so tu phap|so lao dong|ubnd).{0,40}(yeu cau|thong bao|xu phat|no|dong|chuyen)'
+        - type: regex
+          field: content
+          pattern: '(?i)(nop phat|xu phat hanh chinh|vi pham|no thue|no bao hiem).{0,30}(chuyen khoan|nop tien|gui tien|thanh toan)'
+        - type: keyword_set
+          field: content
+          keywords: ['co quan thue', 'bao hiem xa hoi', 'so tu phap', 'xu phat hanh chinh', 'dong phi an sinh']
+          min_match: 2
+    signals:
+      risk_score_delta: 40
+      labels: [government_impersonation, fake_authority, phone_scam]
+      tags: [impersonation, vi, phone_scam]
+    reason_template: 'Phat hien gia danh co quan nha nuoc (thue, BHXH, tu phap) de doi tien.'
+    examples:
+      - 'co quan thue thong bao ban no thue, yeu cau nop tien ngay'
+      - 'bhxh yeu cau dong phi an sinh xa hoi qua tai khoan ca nhan'
+
+  - id: GA_PHONE_003_FAKE_BANK_STAFF_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: phone_impersonation
+    severity: critical
+    priority: 96
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(nhan vien ngan hang|giao dich vien|bo phan|phong giao dich|chi nhanh).{0,40}(vietcombank|techcombank|bidv|vietinbank|agribank|mbbank|tpbank|vpbank|sacombank|acb|hdbank|shb|msb)'
+        - type: regex
+          field: content
+          pattern: '(?i)(ngan hang|bank).{0,20}(goi|xac nhan|thong bao|canh bao).{0,30}(giao dich|tai khoan|the|mat khau|otp)'
+        - type: keyword_set
+          field: content
+          keywords: ['nhan vien ngan hang', 'giao dich bat thuong', 'tam khoa tai khoan', 'xac minh tai khoan', 'cap nhat thong tin ngan hang']
+          min_match: 2
+    signals:
+      risk_score_delta: 42
+      labels: [fake_bank_staff, impersonation, phone_scam]
+      tags: [banking_fraud, vi, phone_scam]
+    reason_template: 'Phat hien gia mao nhan vien ngan hang de chiem doat thong tin tai khoan.'
+    examples:
+      - 'nhan vien vietcombank goi thong bao giao dich bat thuong'
+      - 'ngan hang yeu cau xac minh tai khoan de tranh khoa'

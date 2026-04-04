@@ -1,60 +1,300 @@
 <!DOCTYPE html>
 <html lang="vi">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Voice Multi-Factor Auth</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <title>VoiceGuard Banking — Smart Voice Authentication</title>
+    <meta name="description" content="Smart Voice Banking with Multi-Layer AI Authentication - Risk-Based Authorization Demo">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-
 <body>
-    <div class="mfa-container">
-        <h2>Xác thực bằng Giọng nói Đa tầng</h2>
-        <p class="subtitle">Bảo mật nhận diện người và chống phát lại bằng STT</p>
 
-        <div class="card" id="step1">
-            <h3>Bước 1: Đăng ký giọng mẫu</h3>
-            <p>Nhập tên của bạn, sau đó nhấn và giữ nút ghi âm bên dưới để đọc một câu bất kỳ để lưu giọng mẫu.</p>
-            <input type="text" id="username" placeholder="Nhập tên đăng nhập (vd: Nguyễn Văn A)" class="input-text">
-            <br>
-            <button id="enroll-btn" class="mic-btn" onmousedown="startEnroll()" onmouseup="stopEnroll()"
-                onmouseleave="stopEnroll()" title="Nhấn và giữ để ghi âm lời thoại mẫu">
-                <i class="fas fa-microphone"></i> Ghi âm & Đăng Ký
-            </button>
-            <audio id="enroll-audio-playback" controls style="display: none; margin-top: 10px; width: 100%;"></audio>
-            <div id="enroll-status" class="status-msg">Chưa đăng ký</div>
+    <!-- ═══════ TOP NAVIGATION ═══════ -->
+    <nav class="top-nav">
+        <div class="nav-brand">
+            <div class="brand-icon"><i class="fas fa-shield-halved"></i></div>
+            <div class="brand-text">
+                <span class="brand-name">VoiceGuard</span>
+                <span class="brand-tag">Smart Banking</span>
+            </div>
         </div>
-
-        <div class="card" id="step2">
-            <h3>Bước 2: Xác thực đa tầng</h3>
-            <p>Hệ thống sẽ cung cấp một đoạn văn bản yêu cầu bạn đọc. Việc này đảm bảo bạn đúng là người đó, và không phát lại một đoạn ghi âm có sẵn.</p>
-            <p style="color: red; font-weight: bold;">⚠️ CHÚ Ý: Bạn BẮT BUỘC phải đọc nhấn mạnh (đọc to hơn hẳn) vào những từ được IN HOA.</p>
-
-            <button id="get-phrase-btn" class="action-btn" onclick="fetchPhrase()">
-                Lấy câu kiểm tra
+        <div class="nav-center">
+            <span class="nav-status"><i class="fas fa-circle status-dot"></i> AI Engine Active</span>
+        </div>
+        <div class="nav-right">
+            <button class="nav-btn" id="toggle-enroll-btn" title="Đăng ký giọng nói">
+                <i class="fas fa-user-plus"></i>
+                <span>Đăng ký</span>
             </button>
+            <button class="nav-btn" id="toggle-console-btn" title="Security Console">
+                <i class="fas fa-terminal"></i>
+                <span>Console</span>
+            </button>
+        </div>
+    </nav>
 
-            <div id="phrase-box" class="phrase-box" style="display: none;">
-                <strong>Vui lòng đọc dòng sau:</strong>
-                <p id="target-phrase" class="phrase-text"></p>
+    <!-- ═══════ MAIN CONTENT ═══════ -->
+    <main class="main-content">
 
-                <button id="auth-btn" class="mic-btn auth-mic" onmousedown="startAuth()" onmouseup="stopAuth()"
-                    onmouseleave="stopAuth()" title="Nhấn và giữ để đọc câu hiển thị">
-                    <i class="fas fa-microphone"></i> Ghi âm & Xác thực
-                </button>
+        <!-- ── LEFT: Dashboard ── -->
+        <section class="dashboard-section">
+            <!-- Balance Hero Card -->
+            <div class="balance-card">
+                <div class="balance-card-bg"></div>
+                <div class="balance-header">
+                    <div class="balance-label">
+                        <i class="fas fa-wallet"></i>
+                        <span>Tổng số dư khả dụng</span>
+                    </div>
+                    <div class="balance-badge" id="auth-status-badge">
+                        <i class="fas fa-lock"></i> Chưa xác thực
+                    </div>
+                </div>
+                <div class="balance-amount" id="balance-display">
+                    <span class="currency">₫</span>
+                    <span class="amount-hidden">••••••••</span>
+                    <span class="amount-value" style="display:none;">1,250,000,000</span>
+                </div>
+                <div class="balance-sub">
+                    <span><i class="fas fa-university"></i> VoiceGuard Premium Account</span>
+                    <span class="acc-number">•••• •••• 8642</span>
+                </div>
             </div>
 
-        </div>
+            <!-- Risk-Based Action Cards -->
+            <h2 class="section-title">
+                <i class="fas fa-bolt"></i> Giao dịch theo Phân cấp Rủi ro
+            </h2>
+            <div class="tier-grid">
+                <!-- Tier 1 -->
+                <div class="tier-card tier-low" id="tier1-card" data-tier="1">
+                    <div class="tier-risk-badge risk-low">Rủi ro Thấp</div>
+                    <div class="tier-icon"><i class="fas fa-eye"></i></div>
+                    <h3>Xem số dư</h3>
+                    <p>Chỉ cần xác minh giọng nói</p>
+                    <div class="tier-shields-preview">
+                        <span class="shield-dot active"></span>
+                        <span class="shield-dot"></span>
+                        <span class="shield-dot"></span>
+                    </div>
+                    <div class="tier-tech">
+                        <span><i class="fas fa-fingerprint"></i> Voice Biometric</span>
+                    </div>
+                </div>
+                <!-- Tier 2 -->
+                <div class="tier-card tier-medium" id="tier2-card" data-tier="2">
+                    <div class="tier-risk-badge risk-medium">Rủi ro Trung bình</div>
+                    <div class="tier-icon"><i class="fas fa-paper-plane"></i></div>
+                    <h3>Chuyển ₫5,000,000</h3>
+                    <p>Giọng nói + Nội dung khớp</p>
+                    <div class="tier-shields-preview">
+                        <span class="shield-dot active"></span>
+                        <span class="shield-dot active"></span>
+                        <span class="shield-dot"></span>
+                    </div>
+                    <div class="tier-tech">
+                        <span><i class="fas fa-fingerprint"></i> Voice</span>
+                        <span><i class="fas fa-file-alt"></i> STT</span>
+                    </div>
+                </div>
+                <!-- Tier 3 -->
+                <div class="tier-card tier-high" id="tier3-card" data-tier="3">
+                    <div class="tier-risk-badge risk-high">Rủi ro Cao</div>
+                    <div class="tier-icon"><i class="fas fa-vault"></i></div>
+                    <h3>Chuyển ₫500,000,000</h3>
+                    <p>Xác thực đa tầng đầy đủ</p>
+                    <div class="tier-shields-preview">
+                        <span class="shield-dot active"></span>
+                        <span class="shield-dot active"></span>
+                        <span class="shield-dot active"></span>
+                    </div>
+                    <div class="tier-tech">
+                        <span><i class="fas fa-fingerprint"></i> Voice</span>
+                        <span><i class="fas fa-file-alt"></i> STT</span>
+                        <span><i class="fas fa-heart-pulse"></i> Liveness</span>
+                    </div>
+                </div>
+            </div>
 
-        <div class="card log-card">
-            <h3>Kết quả</h3>
-            <div id="result-log">Chờ thực hiện...</div>
+            <!-- Transaction History -->
+            <div class="history-section">
+                <h2 class="section-title"><i class="fas fa-clock-rotate-left"></i> Lịch sử Giao dịch</h2>
+                <div class="history-list" id="history-list">
+                    <div class="history-empty">
+                        <i class="fas fa-inbox"></i>
+                        <p>Chưa có giao dịch nào. Hãy thử các thao tác bên trên!</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── RIGHT: Security Console ── -->
+        <aside class="console-section" id="console-panel">
+            <div class="console-header">
+                <h3><i class="fas fa-terminal"></i> Security Console</h3>
+                <span class="console-badge">LIVE</span>
+            </div>
+
+            <!-- Waveform -->
+            <div class="console-block">
+                <div class="console-block-title"><i class="fas fa-wave-square"></i> Audio Waveform</div>
+                <canvas id="waveform-canvas" width="400" height="100"></canvas>
+            </div>
+
+            <!-- Confidence Scores -->
+            <div class="console-block">
+                <div class="console-block-title"><i class="fas fa-chart-bar"></i> AI Confidence</div>
+                <div class="score-row">
+                    <span class="score-label">Voice Biometric</span>
+                    <div class="score-bar"><div class="score-fill" id="score-voice" style="width:0%"></div></div>
+                    <span class="score-value" id="score-voice-val">—</span>
+                </div>
+                <div class="score-row">
+                    <span class="score-label">STT Intent</span>
+                    <div class="score-bar"><div class="score-fill score-fill-blue" id="score-stt" style="width:0%"></div></div>
+                    <span class="score-value" id="score-stt-val">—</span>
+                </div>
+                <div class="score-row">
+                    <span class="score-label">Liveness</span>
+                    <div class="score-bar"><div class="score-fill score-fill-purple" id="score-live" style="width:0%"></div></div>
+                    <span class="score-value" id="score-live-val">—</span>
+                </div>
+            </div>
+
+            <!-- Log -->
+            <div class="console-block">
+                <div class="console-block-title"><i class="fas fa-scroll"></i> System Log</div>
+                <div class="console-log" id="console-log">
+                    <div class="log-line"><span class="log-time">--:--:--</span> <span class="log-info">System initialized. Waiting for action...</span></div>
+                </div>
+            </div>
+
+            <!-- Replay Attack -->
+            <div class="console-block attack-block">
+                <div class="console-block-title"><i class="fas fa-skull-crossbones"></i> Penetration Test</div>
+                <button class="attack-btn" id="replay-attack-btn">
+                    <i class="fas fa-bug"></i> Giả lập Replay Attack (Tier 3)
+                </button>
+                <p class="attack-desc">Mô phỏng cuộc tấn công sử dụng bản ghi âm cũ. Voice & STT sẽ qua, nhưng Liveness Detection sẽ chặn.</p>
+            </div>
+        </aside>
+    </main>
+
+    <!-- ═══════ VOICE ENROLL PANEL (Slide-in) ═══════ -->
+    <div class="enroll-overlay" id="enroll-overlay">
+        <div class="enroll-panel">
+            <button class="panel-close" id="close-enroll"><i class="fas fa-xmark"></i></button>
+            <div class="enroll-header">
+                <div class="enroll-icon-wrap"><i class="fas fa-microphone-lines"></i></div>
+                <h2>Đăng ký Giọng nói</h2>
+                <p>Ghi lại mẫu giọng nói của bạn để hệ thống AI nhận diện danh tính sinh trắc học.</p>
+            </div>
+            <div class="enroll-body">
+                <label class="input-label" for="username">Tên chủ tài khoản</label>
+                <input type="text" id="username" placeholder="Ví dụ: Nguyễn Văn A" class="neo-input" autocomplete="off">
+                <div class="enroll-mic-area">
+                    <button id="enroll-btn" class="mega-mic-btn" onmousedown="startEnroll()" onmouseup="stopEnroll()" onmouseleave="stopEnroll()" ontouchstart="startEnroll()" ontouchend="stopEnroll()">
+                        <div class="mic-ripple"></div>
+                        <div class="mic-ripple r2"></div>
+                        <div class="mic-ripple r3"></div>
+                        <i class="fas fa-microphone"></i>
+                    </button>
+                    <p class="mic-hint">Nhấn & giữ để thu âm</p>
+                </div>
+                <audio id="enroll-audio-playback" controls style="display:none; width:100%; margin-top:12px;"></audio>
+                <div class="enroll-status" id="enroll-status">
+                    <i class="fas fa-circle-info"></i> Đọc một câu bất kỳ bằng giọng tự nhiên của bạn
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════ SECURITY AUTH OVERLAY ═══════ -->
+    <div class="auth-overlay" id="auth-overlay">
+        <div class="auth-modal">
+            <!-- Close -->
+            <button class="modal-close" id="close-auth"><i class="fas fa-xmark"></i></button>
+
+            <!-- Top: Transaction Info -->
+            <div class="auth-tx-info" id="auth-tx-info">
+                <div class="tx-icon" id="tx-icon"><i class="fas fa-eye"></i></div>
+                <h2 id="auth-title">Xác thực Giao dịch</h2>
+                <p id="auth-subtitle">Vui lòng xác minh danh tính bằng giọng nói</p>
+            </div>
+
+            <!-- Shield System -->
+            <div class="shields-row">
+                <div class="shield-item" id="shield-1">
+                    <div class="shield-icon"><i class="fas fa-fingerprint"></i></div>
+                    <div class="shield-label">Voice Print</div>
+                    <div class="shield-status" id="shield-1-status">Chờ xử lý</div>
+                </div>
+                <div class="shield-connector"><div class="connector-line"></div></div>
+                <div class="shield-item" id="shield-2">
+                    <div class="shield-icon"><i class="fas fa-file-lines"></i></div>
+                    <div class="shield-label">STT Intent</div>
+                    <div class="shield-status" id="shield-2-status">Chờ xử lý</div>
+                </div>
+                <div class="shield-connector"><div class="connector-line"></div></div>
+                <div class="shield-item" id="shield-3">
+                    <div class="shield-icon"><i class="fas fa-heart-pulse"></i></div>
+                    <div class="shield-label">Liveness</div>
+                    <div class="shield-status" id="shield-3-status">Chờ xử lý</div>
+                </div>
+            </div>
+
+            <!-- Phrase Display -->
+            <div class="phrase-section" id="phrase-section">
+                <div class="phrase-label">Hãy đọc to câu sau:</div>
+                <div class="phrase-display" id="phrase-display"></div>
+                <div class="phrase-note" id="phrase-note"></div>
+            </div>
+
+            <!-- Mic Button -->
+            <div class="auth-mic-area">
+                <button id="auth-btn" class="mega-mic-btn auth-mic" onmousedown="startAuth()" onmouseup="stopAuth()" onmouseleave="stopAuth()" ontouchstart="startAuth()" ontouchend="stopAuth()">
+                    <div class="mic-ripple"></div>
+                    <div class="mic-ripple r2"></div>
+                    <div class="mic-ripple r3"></div>
+                    <i class="fas fa-microphone"></i>
+                </button>
+                <p class="mic-hint">Nhấn & giữ để thu âm xác thực</p>
+            </div>
+
+            <!-- Result Area -->
+            <div class="auth-result" id="auth-result"></div>
+        </div>
+    </div>
+
+    <!-- ═══════ SUCCESS OVERLAY ═══════ -->
+    <div class="success-overlay" id="success-overlay">
+        <div class="success-content">
+            <div class="success-check">
+                <svg viewBox="0 0 100 100">
+                    <circle class="success-circle" cx="50" cy="50" r="45"/>
+                    <polyline class="success-tick" points="30,52 45,65 72,38"/>
+                </svg>
+            </div>
+            <h2 class="success-title" id="success-title">Giao dịch Thành công!</h2>
+            <p class="success-desc" id="success-desc"></p>
+        </div>
+    </div>
+
+    <!-- ═══════ BREACH OVERLAY ═══════ -->
+    <div class="breach-overlay" id="breach-overlay">
+        <div class="breach-content">
+            <div class="breach-icon"><i class="fas fa-shield-halved"></i></div>
+            <h2>SECURITY BREACH DETECTED</h2>
+            <p>Replay Attack đã bị phát hiện và chặn tại lớp Liveness Detection.</p>
+            <p class="breach-detail" id="breach-detail"></p>
+            <button class="breach-dismiss" id="breach-dismiss">Đóng</button>
         </div>
     </div>
 
     <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
-
 </html>

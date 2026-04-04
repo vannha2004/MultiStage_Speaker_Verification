@@ -1,0 +1,50 @@
+rules:
+  - id: GA_BRAND_001_BIG_BRAND_REWARD_IMPERSONATION
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: impersonation
+    severity: high
+    priority: 90
+    applies_to: [text, ocr_text, handle, domain]
+    conditions:
+      all:
+        - type: entity_present
+          entity: brand_name
+        - type: any_of
+          rules:
+            - type: keyword_set
+              field: content
+              keywords: ['giveaway', 'airdrop', 'bonus', 'claim']
+              min_match: 1
+            - type: keyword_set
+              field: content
+              keywords: ['qua tang', 'airdrop', 'thuong', 'nhan thuong']
+              min_match: 1
+    signals:
+      risk_score_delta: 20
+      labels: [impersonation_brand]
+      tags: [brand_abuse]
+    reason_template: 'Known brand referenced in reward context; impersonation check required.'
+
+  - id: GA_BRAND_002_SUSPICIOUS_SUPPORT_ADMIN_HANDLE
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: impersonation
+    severity: high
+    priority: 88
+    applies_to: [handle, text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: handle
+          pattern: '(?i).*(support|helpdesk|admin|reward|bonus|claim).*(\d{1,4}|_official|_vip)?$'
+        - type: regex
+          field: content
+          pattern: '(?i)contact\s+(admin|support|mod)\s+for\s+(claim|reward|withdraw)'
+    signals:
+      risk_score_delta: 24
+      labels: [fake_support_admin, suspicious_handle, impersonation_brand]
+      tags: [handle_risk]
+    reason_template: 'Detected suspicious support/admin style handle in reward flow.'

@@ -1,0 +1,63 @@
+rules:
+  - id: GA_URG_001_URGENCY_EN
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: urgency_pressure
+    severity: medium
+    priority: 75
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: keyword_set
+          field: content
+          keywords: ['act now', 'expires today', 'limited time', 'only today', 'last chance', 'claim immediately']
+          min_match: 1
+    signals:
+      risk_score_delta: 12
+      labels: [urgency_pressure]
+      tags: [pressure]
+    reason_template: 'Detected urgency/pressure language.'
+
+  - id: GA_URG_002_URGENCY_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: urgency_pressure
+    severity: medium
+    priority: 75
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: keyword_set
+          field: content
+          keywords: ['ngay bay gio', 'chi hom nay', 'sap het han', 'co hoi cuoi', 'nhan ngay', 'xu ly ngay',
+                     'dang ky ngay', 'het slot', 'sap dong cua', 'uu tien som',
+                     'so luong co han', 'chi con vai suat', 'cap nhat ngay', 'khong con co hoi',
+                     'mac du het han', 'tranh bo lo', 'dung bo qua', 'nghi ngu la mat co hoi']
+          min_match: 1
+    signals:
+      risk_score_delta: 12
+      labels: [urgency_pressure]
+      tags: [pressure, vi]
+    reason_template: 'Detected Vietnamese urgency/pressure language.'
+
+  - id: GA_URG_003_REWARD_PLUS_PRESSURE_COMBO
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: urgency_pressure
+    severity: high
+    priority: 85
+    applies_to: [text, ocr_text]
+    conditions:
+      all:
+        - type: has_label
+          value: fake_airdrop
+        - type: has_label
+          value: urgency_pressure
+    signals:
+      risk_score_delta: 10
+      labels: [fake_airdrop, urgency_pressure]
+      tags: [combo_rule]
+    reason_template: 'Reward bait combined with urgency increases scam likelihood.'

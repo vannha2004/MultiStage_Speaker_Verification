@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoiceGuard Banking — Smart Voice Authentication</title>
+    <meta name="description" content="Smart Voice Banking with Multi-Layer AI Authentication - Risk-Based Authorization Demo">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <!-- ═══════ TOP NAVIGATION ═══════ -->
+    <nav class="top-nav">
+        <div class="nav-brand">
+            <a href="/"><img src="{{ url_for('static', filename='images/SICT-Logo.svg') }}" alt="SICT" style="height:36px;"></a>
+            <div class="brand-text">
+                <span class="brand-name">VoiceGuard</span>
+                <span class="brand-tag">SICT</span>
+            </div>
+        </div>
+        <div class="nav-center">
+            <span class="nav-status"><i class="fas fa-circle status-dot"></i> AI Engine Active</span>
+        </div>
+        <div class="nav-right">
+            <a href="/chatbot" class="nav-btn" title="AI Assistant">
+                <i class="fas fa-robot"></i>
+                <span>AI Assistant</span>
+            </a>
+            <button class="nav-btn" id="deposit-btn" title="Nạp tiền">
+                <i class="fas fa-plus-circle"></i>
+                <span>Nạp tiền</span>
+            </button>
+            <button class="nav-btn" id="toggle-enroll-btn" title="Đăng ký giọng nói">
+                <i class="fas fa-user-plus"></i>
+                <span>Đăng ký</span>
+            </button>
+            <button class="nav-btn" id="toggle-console-btn" title="Security Console">
+                <i class="fas fa-terminal"></i>
+                <span>Console</span>
+            </button>
+            <a href="/" class="nav-btn" title="Trang chủ">
+                <i class="fas fa-home"></i>
+            </a>
+        </div>
+    </nav>
+
+    <!-- ═══════ MAIN CONTENT ═══════ -->
+    <main class="main-content">
+
+        <!-- ── LEFT: Dashboard ── -->
+        <section class="dashboard-section">
+            <!-- Balance Hero Card -->
+            <div class="balance-card">
+                <div class="balance-card-bg"></div>
+                <div class="balance-header">
+                    <div class="balance-label">
+                        <i class="fas fa-wallet"></i>
+                        <span>Tổng số dư khả dụng</span>
+                    </div>
+                    <div class="balance-badge" id="auth-status-badge">
+                        <i class="fas fa-lock"></i> Chưa xác thực
+                    </div>
+                </div>
+                <div class="balance-amount" id="balance-display">
+                    <span class="currency">₫</span>
+                    <span class="amount-hidden">••••••••</span>
+                    <span class="amount-value" style="display:none;" id="balance-value">1,000,000,000</span>
+                </div>
+                <div class="balance-sub">
+                    <span><i class="fas fa-university"></i> VoiceGuard Premium Account</span>
+                    <span class="acc-number">•••• •••• 8642</span>
+                </div>
+            </div>
+
+            <!-- Risk-Based Action Cards -->
+            <h2 class="section-title">
+                <i class="fas fa-bolt"></i> Giao dịch theo Phân cấp Rủi ro
+            </h2>
+            <div class="tier-grid">
+                <!-- Tier 1 -->
+                <div class="tier-card tier-low" id="tier1-card" data-tier="1">
+                    <div class="tier-risk-badge risk-low">Rủi ro Thấp</div>
+                    <div class="tier-icon"><i class="fas fa-eye"></i></div>
+                    <h3>Xem số dư</h3>
+                    <p>Chỉ cần xác minh giọng nói</p>
+                    <div class="tier-shields-preview">
+                        <span class="shield-dot active"></span>
+                        <span class="shield-dot"></span>
+                        <span class="shield-dot"></span>
+                    </div>
+                    <div class="tier-tech">
+                        <span><i class="fas fa-fingerprint"></i> Voice Biometric</span>
+                    </div>
+                </div>
+                <!-- Tier 2 -->
+                <div class="tier-card tier-medium" id="tier2-card" data-tier="2">
+                    <div class="tier-risk-badge risk-medium">Rủi ro Trung bình</div>
+                    <div class="tier-icon"><i class="fas fa-paper-plane"></i></div>
+                    <h3>Chuyển ₫5,000,000</h3>
+                    <p>Giọng nói + Nội dung khớp</p>
+                    <div class="tier-shields-preview">
+                        <span class="shield-dot active"></span>
+                        <span class="shield-dot active"></span>
+                        <span class="shield-dot"></span>
+                    </div>
+                    <div class="tier-tech">
+                        <span><i class="fas fa-fingerprint"></i> Voice</span>
+                        <span><i class="fas fa-file-alt"></i> STT</span>
+                    </div>
+                </div>
+                <!-- Tier 3 -->
+                <div class="tier-card tier-high" id="tier3-card" data-tier="3">
+                    <div class="tier-risk-badge risk-high">Rủi ro Cao</div>
+                    <div class="tier-icon"><i class="fas fa-vault"></i></div>
+                    <h3>Chuyển ₫500,000,000</h3>
+                    <p>Xác thực đa tầng đầy đủ</p>
+                    <div class="tier-shields-preview">
+                        <span class="shield-dot active"></span>
+                        <span class="shield-dot active"></span>
+                        <span class="shield-dot active"></span>
+                    </div>
+                    <div class="tier-tech">
+                        <span><i class="fas fa-fingerprint"></i> Voice</span>
+                        <span><i class="fas fa-file-alt"></i> STT</span>
+                        <span><i class="fas fa-heart-pulse"></i> Liveness</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transaction History -->
+            <div class="history-section">
+                <h2 class="section-title"><i class="fas fa-clock-rotate-left"></i> Lịch sử Giao dịch</h2>
+                <div class="history-list" id="history-list">
+                    <div class="history-empty">
+                        <i class="fas fa-inbox"></i>
+                        <p>Chưa có giao dịch nào. Hãy thử các thao tác bên trên!</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── RIGHT: Security Console ── -->
+        <aside class="console-section" id="console-panel">
+            <div class="console-header">
+                <h3><i class="fas fa-terminal"></i> Security Console</h3>
+                <span class="console-badge">LIVE</span>
+            </div>
+
+            <!-- Waveform -->
+            <div class="console-block">
+                <div class="console-block-title"><i class="fas fa-wave-square"></i> Audio Waveform</div>
+                <canvas id="waveform-canvas" width="400" height="100"></canvas>
+            </div>
+
+            <!-- Confidence Scores -->
+            <div class="console-block">
+                <div class="console-block-title"><i class="fas fa-chart-bar"></i> AI Confidence</div>
+                <div class="score-row">
+                    <span class="score-label">Voice Biometric</span>
+                    <div class="score-bar"><div class="score-fill" id="score-voice" style="width:0%"></div></div>
+                    <span class="score-value" id="score-voice-val">—</span>
+                </div>
+                <div class="score-row">
+                    <span class="score-label">STT Intent</span>
+                    <div class="score-bar"><div class="score-fill score-fill-blue" id="score-stt" style="width:0%"></div></div>
+                    <span class="score-value" id="score-stt-val">—</span>
+                </div>
+                <div class="score-row">
+                    <span class="score-label">Liveness</span>
+                    <div class="score-bar"><div class="score-fill score-fill-purple" id="score-live" style="width:0%"></div></div>
+                    <span class="score-value" id="score-live-val">—</span>
+                </div>
+            </div>
+
+            <!-- Log -->
+            <div class="console-block">
+                <div class="console-block-title"><i class="fas fa-scroll"></i> System Log</div>
+                <div class="console-log" id="console-log">
+                    <div class="log-line"><span class="log-time">--:--:--</span> <span class="log-info">System initialized. Waiting for action...</span></div>
+                </div>
+            </div>
+
+            <!-- Replay Attack -->
+            <div class="console-block attack-block">
+                <div class="console-block-title"><i class="fas fa-skull-crossbones"></i> Penetration Test</div>
+                <button class="attack-btn" id="replay-attack-btn">
+                    <i class="fas fa-bug"></i> Giả lập Replay Attack (Tier 3)
+                </button>
+                <p class="attack-desc">Mô phỏng cuộc tấn công sử dụng bản ghi âm cũ. Voice & STT sẽ qua, nhưng Liveness Detection sẽ chặn.</p>
+            </div>
+        </aside>
+    </main>
+
+    <!-- ═══════ VOICE ENROLL PANEL (Slide-in) ═══════ -->
+    <div class="enroll-overlay" id="enroll-overlay">
+        <div class="enroll-panel">
+            <button class="panel-close" id="close-enroll"><i class="fas fa-xmark"></i></button>
+            <div class="enroll-header">
+                <div class="enroll-icon-wrap"><i class="fas fa-microphone-lines"></i></div>
+                <h2>Đăng ký Giọng nói</h2>
+                <p>Ghi lại mẫu giọng nói của bạn để hệ thống AI nhận diện danh tính sinh trắc học.</p>
+            </div>
+            <div class="enroll-body">
+                <label class="input-label" for="username">Tên chủ tài khoản</label>
+                <input type="text" id="username" placeholder="Ví dụ: Nguyễn Văn A" class="neo-input" autocomplete="off">
+
+                <div class="enroll-phrase-suggest" id="enroll-phrase-area">
+                    <label class="input-label" style="margin-top:12px;">Câu gợi ý để đọc:</label>
+                    <div class="enroll-phrase-text" id="enroll-phrase-text">Xin chào, tôi muốn đăng ký tài khoản tại ngân hàng VoiceGuard</div>
+                    <button class="enroll-phrase-refresh" id="enroll-phrase-refresh" title="Đổi câu khác">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+
+                <div class="enroll-mic-area">
+                    <button id="enroll-btn" class="mega-mic-btn" onmousedown="startEnroll()" onmouseup="stopEnroll()" onmouseleave="stopEnroll()" ontouchstart="startEnroll()" ontouchend="stopEnroll()">
+                        <div class="mic-ripple"></div>
+                        <div class="mic-ripple r2"></div>
+                        <div class="mic-ripple r3"></div>
+                        <i class="fas fa-microphone"></i>
+                    </button>
+                    <p class="mic-hint">Nhấn & giữ để thu âm</p>
+                </div>
+                <audio id="enroll-audio-playback" controls style="display:none; width:100%; margin-top:12px;"></audio>
+                <div class="enroll-status" id="enroll-status">
+                    <i class="fas fa-circle-info"></i> Đọc câu gợi ý phía trên bằng giọng tự nhiên của bạn
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════ SECURITY AUTH OVERLAY ═══════ -->
+    <div class="auth-overlay" id="auth-overlay">
+        <div class="auth-modal">
+            <!-- Close -->
+            <button class="modal-close" id="close-auth"><i class="fas fa-xmark"></i></button>
+
+            <!-- Top: Transaction Info -->
+            <div class="auth-tx-info" id="auth-tx-info">
+                <div class="tx-icon" id="tx-icon"><i class="fas fa-eye"></i></div>
+                <h2 id="auth-title">Xác thực Giao dịch</h2>
+                <p id="auth-subtitle">Vui lòng xác minh danh tính bằng giọng nói</p>
+            </div>
+
+            <!-- Shield System -->
+            <div class="shields-row">
+                <div class="shield-item" id="shield-1">
+                    <div class="shield-icon"><i class="fas fa-fingerprint"></i></div>
+                    <div class="shield-label">Voice Print</div>
+                    <div class="shield-status" id="shield-1-status">Chờ xử lý</div>
+                </div>
+                <div class="shield-connector"><div class="connector-line"></div></div>
+                <div class="shield-item" id="shield-2">
+                    <div class="shield-icon"><i class="fas fa-file-lines"></i></div>
+                    <div class="shield-label">STT Intent</div>
+                    <div class="shield-status" id="shield-2-status">Chờ xử lý</div>
+                </div>
+                <div class="shield-connector"><div class="connector-line"></div></div>
+                <div class="shield-item" id="shield-3">
+                    <div class="shield-icon"><i class="fas fa-heart-pulse"></i></div>
+                    <div class="shield-label">Liveness</div>
+                    <div class="shield-status" id="shield-3-status">Chờ xử lý</div>
+                </div>
+            </div>
+
+            <!-- Phrase Display -->
+            <div class="phrase-section" id="phrase-section">
+                <div class="phrase-label">Hãy đọc to câu sau:</div>
+                <div class="phrase-display" id="phrase-display"></div>
+                <div class="phrase-edit-area" id="phrase-edit-area" style="display:none;margin-top:8px;">
+                    <input type="text" id="phrase-custom-input" class="neo-input" placeholder="Nhập câu xác minh tùy chỉnh..." style="font-size:13px;">
+                    <div style="display:flex;gap:6px;margin-top:6px;">
+                        <button class="phrase-edit-btn" id="phrase-apply-btn" title="Áp dụng"><i class="fas fa-check"></i> Áp dụng</button>
+                        <button class="phrase-edit-btn cancel" id="phrase-cancel-btn" title="Hủy"><i class="fas fa-times"></i> Hủy</button>
+                    </div>
+                </div>
+                <div style="display:flex;gap:8px;margin-top:6px;justify-content:center;">
+                    <button class="phrase-action-btn" id="phrase-change-btn" title="Đổi câu khác"><i class="fas fa-sync-alt"></i> Đổi câu</button>
+                    <button class="phrase-action-btn" id="phrase-edit-btn" title="Tùy chỉnh câu"><i class="fas fa-pen"></i> Tùy chỉnh</button>
+                </div>
+                <div class="phrase-note" id="phrase-note"></div>
+            </div>
+
+            <!-- Mic Button -->
+            <div class="auth-mic-area">
+                <button id="auth-btn" class="mega-mic-btn auth-mic" onmousedown="startAuth()" onmouseup="stopAuth()" onmouseleave="stopAuth()" ontouchstart="startAuth()" ontouchend="stopAuth()">
+                    <div class="mic-ripple"></div>
+                    <div class="mic-ripple r2"></div>
+                    <div class="mic-ripple r3"></div>
+                    <i class="fas fa-microphone"></i>
+                </button>
+                <p class="mic-hint">Nhấn & giữ để thu âm xác thực</p>
+            </div>
+
+            <!-- Result Area -->
+            <div class="auth-result" id="auth-result"></div>
+        </div>
+    </div>
+
+    <!-- ═══════ SUCCESS OVERLAY ═══════ -->
+    <div class="success-overlay" id="success-overlay">
+        <div class="success-content">
+            <div class="success-check">
+                <svg viewBox="0 0 100 100">
+                    <circle class="success-circle" cx="50" cy="50" r="45"/>
+                    <polyline class="success-tick" points="30,52 45,65 72,38"/>
+                </svg>
+            </div>
+            <h2 class="success-title" id="success-title">Giao dịch Thành công!</h2>
+            <p class="success-desc" id="success-desc"></p>
+        </div>
+    </div>
+
+    <!-- ═══════ BREACH OVERLAY ═══════ -->
+    <div class="breach-overlay" id="breach-overlay">
+        <div class="breach-content">
+            <div class="breach-icon"><i class="fas fa-shield-halved"></i></div>
+            <h2>SECURITY BREACH DETECTED</h2>
+            <p>Replay Attack đã bị phát hiện và chặn tại lớp Liveness Detection.</p>
+            <p class="breach-detail" id="breach-detail"></p>
+            <button class="breach-dismiss" id="breach-dismiss">Đóng</button>
+        </div>
+    </div>
+
+    <!-- ═══════ DEPOSIT MODAL ═══════ -->
+    <div class="enroll-overlay" id="deposit-overlay">
+        <div class="enroll-panel" style="max-width:420px;">
+            <button class="panel-close" id="close-deposit"><i class="fas fa-xmark"></i></button>
+            <div class="enroll-header">
+                <div class="enroll-icon-wrap" style="background:linear-gradient(135deg,var(--accent-green),var(--accent-cyan));">
+                    <i class="fas fa-plus-circle"></i>
+                </div>
+                <h2>Nạp tiền</h2>
+                <p>Xác thực qua Email OTP để nạp tiền vào tài khoản</p>
+            </div>
+            <div class="enroll-body">
+                <label class="input-label">Số tiền nạp (VNĐ)</label>
+                <input type="number" id="deposit-amount" placeholder="Ví dụ: 50000000" class="neo-input" value="50000000">
+                <label class="input-label">Email xác thực</label>
+                <input type="email" id="deposit-email" placeholder="email@voiceguard.ai" class="neo-input" value="user@voiceguard.ai">
+                <button class="btn-primary" id="deposit-confirm" style="width:100%;justify-content:center;padding:12px;border-radius:10px;font-size:14px;cursor:pointer;border:none;background:linear-gradient(135deg,var(--accent-green),var(--accent-cyan));color:#fff;font-weight:600;font-family:var(--font-sans);">
+                    <i class="fas fa-paper-plane"></i> Gửi mã OTP
+                </button>
+                <div class="enroll-status" id="deposit-status" style="margin-top:16px;">
+                    <i class="fas fa-circle-info"></i> Nhập số tiền và bấm gửi mã OTP
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="success-overlay" id="bio-overlay" style="z-index:550;">
+        <div class="success-content">
+            <div class="bio-card" id="bio-card">
+                <div class="bio-card-header">
+                    <div class="bio-card-header-title"><i class="fas fa-shield-halved"></i> VoiceGuard ID Auth</div>
+                </div>
+                <div class="bio-card-inner">
+                    <div class="bio-avatar" id="bio-avatar-area"><i class="fas fa-user-circle"></i></div>
+                    <div class="bio-scan-line"></div>
+                    <div class="bio-info">
+                        <div class="bio-name" id="bio-name">—</div>
+                        <div class="bio-id">ID: VG-2026-<span id="bio-id-num">0000</span></div>
+                        <div class="bio-label"><i class="fas fa-fingerprint" style="margin-right:4px;"></i> Identity Verified</div>
+                    </div>
+                    <div class="bio-check"><i class="fas fa-circle-check"></i></div>
+                </div>
+                <div class="bio-hologram"><i class="fas fa-fingerprint"></i></div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+    /* ═══ 3D BIOMETRIC ID CARD ═══ */
+    #bio-overlay {
+        perspective: 1000px;
+    }
+    .bio-card {
+        width: 340px; height: 500px; padding: 0; border-radius: 20px;
+        background: url('https://www.transparenttextures.com/patterns/cubes.png'), linear-gradient(135deg, #162248 0%, #0a1128 100%);
+        border: 2px solid rgba(0,212,255,0.4);
+        box-shadow: 0 0 60px rgba(0,212,255,0.3), inset 0 0 40px rgba(0,212,255,0.1);
+        position: relative; overflow: hidden;
+        opacity: 0; transform-style: preserve-3d;
+        transform: rotateY(-90deg) scale(0.6) translateY(50px);
+        transition: all 1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    #bio-overlay.active .bio-card {
+        opacity: 1; transform: rotateY(0deg) scale(1) translateY(0);
+        animation: card-float 4s infinite ease-in-out 1s;
+    }
+    @keyframes card-float {
+        0%, 100% { transform: rotateY(0deg) scale(1) translateY(0); }
+        50% { transform: rotateY(5deg) rotateX(2deg) scale(1) translateY(-10px); }
+    }
+    .bio-card::before {
+        content: ''; position: absolute; top: -50%; left: -50%;
+        width: 200%; height: 200%;
+        background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.05) 50%, rgba(255,255,255,0) 100%);
+        transform: rotate(45deg) translateY(-100%);
+        animation: card-shine 3s ease-in-out infinite;
+    }
+    @keyframes card-shine {
+        0% { transform: rotate(45deg) translateY(-100%); }
+        100% { transform: rotate(45deg) translateY(100%); }
+    }
+    .bio-card-header {
+        background: rgba(0,212,255,0.1); padding: 16px; text-align: center;
+        border-bottom: 2px solid rgba(0,212,255,0.2);
+    }
+    .bio-card-header-title { font-size: 14px; font-weight: 800; letter-spacing: 2px; color: var(--accent-cyan); text-transform: uppercase; }
+    .bio-card-inner { text-align: center; position: relative; z-index: 2; padding: 24px; }
+    
+    .bio-avatar {
+        font-size: 64px; color: var(--accent-cyan);
+        margin: 0 auto 20px; position: relative;
+        width: 140px; height: 160px;
+        border-radius: 12px; border: 2px solid rgba(0,212,255,0.5);
+        box-shadow: 0 0 30px rgba(0,212,255,0.25);
+        display: flex; align-items: center; justify-content: center;
+        background: rgba(0, 0, 0, 0.4);
+        overflow: hidden;
+    }
+    .bio-avatar-img {
+        width: 100%; height: 100%; object-fit: cover;
+        opacity: 0; transform: scale(0.8);
+        animation: bio-img-reveal 0.6s forwards 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    @keyframes bio-img-reveal {
+        0% { opacity: 0; transform: scale(0.8); filter: brightness(0) blur(10px); }
+        100% { opacity: 1; transform: scale(1); filter: brightness(1) blur(0); }
+    }
+
+    /* Fallback animated element */
+    .bio-fallback {
+        width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+        flex-direction: column; color: var(--accent-cyan);
+    }
+    .bio-fallback i { font-size: 48px; animation: pulse-icon 2s infinite; }
+    .bio-fallback-text { font-size: 10px; margin-top: 12px; font-weight: 700; letter-spacing: 1px; animation: blink-text 1.5s infinite; }
+    @keyframes pulse-icon { 0%, 100% { transform: scale(1); filter: drop-shadow(0 0 10px var(--accent-cyan)); } 50% { transform: scale(1.1); filter: drop-shadow(0 0 25px var(--accent-cyan)); } }
+    @keyframes blink-text { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+    .bio-scan-line {
+        position: absolute; top: 0; left: 0; width: 100%; height: 6px;
+        background: linear-gradient(90deg, transparent, #fff, #00d4ff, transparent);
+        box-shadow: 0 0 15px #00d4ff, 0 0 30px #00d4ff;
+        opacity: 0; z-index: 10;
+        pointer-events: none;
+    }
+    #bio-overlay.active .bio-scan-line {
+        animation: bio-scan 2.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    @keyframes bio-scan {
+        0% { top: -10%; opacity: 0; }
+        10% { opacity: 1; }
+        90% { opacity: 1; }
+        100% { top: 110%; opacity: 0; }
+    }
+    
+    .bio-hologram {
+        position: absolute; right: 20px; bottom: 20px; width: 40px; height: 40px;
+        border-radius: 50%; background: linear-gradient(135deg, gold, #00d4ff, magenta, gold);
+        background-size: 200% 200%;
+        animation: hologram-spin 5s infinite linear;
+        box-shadow: 0 0 20px rgba(255,215,0,0.5);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 18px; color: #fff; text-shadow: 0 0 5px rgba(0,0,0,0.5);
+    }
+    @keyframes hologram-spin { 100% { background-position: 200% 200%; } }
+
+    .bio-name { font-size: 22px; font-weight: 900; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; text-shadow: 0 0 10px rgba(0,212,255,0.5); }
+    .bio-id { font-size: 13px; font-family: var(--font-mono); color: var(--text-secondary); margin-bottom: 16px; }
+    .bio-label {
+        font-size: 14px; color: var(--accent-green); letter-spacing: 1.5px; text-transform: uppercase;
+        font-weight: 700; opacity: 0; transform: translateY(10px);
+    }
+    #bio-overlay.active .bio-label {
+        animation: bio-label-in 0.5s forwards 1.2s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    @keyframes bio-label-in {
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .bio-check {
+        margin-top: 20px; font-size: 64px; color: var(--accent-green);
+        opacity: 0; transform: scale(0);
+        filter: drop-shadow(0 0 30px rgba(16,185,129,0.8));
+    }
+    #bio-overlay.active .bio-check {
+        animation: bio-check-pop 0.7s forwards 1.5s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    @keyframes bio-check-pop {
+        0% { opacity: 0; transform: scale(0) rotate(-45deg); }
+        60% { opacity: 1; transform: scale(1.3) rotate(10deg); filter: drop-shadow(0 0 50px rgba(16,185,129,1)); }
+        100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+
+    /* ═══ ENROLL PHRASE SUGGESTION ═══ */
+    .enroll-phrase-suggest {
+        position: relative; margin-top: 12px; padding: 14px 16px;
+        background: rgba(0,212,255,0.04); border: 1px solid rgba(0,212,255,0.12);
+        border-radius: 10px;
+    }
+    .enroll-phrase-text {
+        font-size: 15px; font-weight: 500; color: var(--accent-cyan);
+        line-height: 1.6; padding-right: 36px;
+        font-style: italic;
+    }
+    .enroll-phrase-refresh {
+        position: absolute; top: 12px; right: 12px;
+        width: 28px; height: 28px; border-radius: 8px;
+        border: none; background: rgba(0,212,255,0.1); color: var(--accent-cyan);
+        cursor: pointer; font-size: 12px; transition: all 0.2s;
+        display: flex; align-items: center; justify-content: center;
+    }
+    .enroll-phrase-refresh:hover { background: rgba(0,212,255,0.2); transform: rotate(90deg); }
+
+    /* ═══ AUTH PHRASE EDIT CONTROLS ═══ */
+    .phrase-action-btn {
+        padding: 5px 12px; border-radius: 6px; font-size: 11px; font-weight: 600;
+        background: rgba(0,212,255,0.08); border: 1px solid rgba(0,212,255,0.15);
+        color: var(--accent-cyan); cursor: pointer; transition: all 0.2s;
+        font-family: var(--font-sans); display: inline-flex; align-items: center; gap: 4px;
+    }
+    .phrase-action-btn:hover { background: rgba(0,212,255,0.15); border-color: var(--accent-cyan); }
+    .phrase-edit-btn {
+        padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 600;
+        border: none; cursor: pointer; transition: all 0.2s;
+        font-family: var(--font-sans); display: inline-flex; align-items: center; gap: 4px;
+        background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)); color: #fff;
+    }
+    .phrase-edit-btn.cancel {
+        background: var(--bg-surface); color: var(--text-secondary);
+        border: 1px solid var(--border-subtle);
+    }
+    .phrase-edit-btn:hover { opacity: 0.85; }
+    </style>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

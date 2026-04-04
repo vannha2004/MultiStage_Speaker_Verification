@@ -1,0 +1,87 @@
+rules:
+  # ────────────────────────────────────────────────────────────
+  #  Lừa đảo CCCD / khóa SIM (120+81 entries)
+  # ────────────────────────────────────────────────────────────
+  - id: GA_IDENT_001_FAKE_CCCD_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: identity_theft
+    severity: critical
+    priority: 95
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(dinh danh|cap nhat|kich hoat|xac thuc).{0,20}(cccd|can cuoc|chung minh thu|cmnd|can cuoc cong dan).{0,30}(ngay|link|online|ung dung)'
+        - type: regex
+          field: content
+          pattern: '(?i)(cccd|can cuoc|cmnd).{0,20}(het han|sap het han|chua cap nhat|bi khoa|bi vo hieu hoa).{0,30}(lien he|truy cap|click|cap nhat)'
+        - type: keyword_set
+          field: content
+          keywords: ['dinh danh cccd', 'can cuoc cong dan', 'cap nhat cccd', 'kich hoat cccd', 'xac thuc cccd', 'cccd het han']
+          min_match: 2
+    signals:
+      risk_score_delta: 40
+      labels: [identity_theft, cccd_scam, credential_theft]
+      tags: [identity_fraud, vi]
+    reason_template: 'Phat hien lua dao yeu cau dinh danh / cap nhat CCCD online de danh cap thong tin ca nhan.'
+    examples:
+      - 'cccd cua ban sap het han, cap nhat ngay tai link...'
+      - 'dinh danh cccd online de tiep tuc su dung dich vu'
+
+  - id: GA_IDENT_002_SIM_LOCK_SCAM_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: identity_theft
+    severity: high
+    priority: 90
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(sim|so dien thoai|thue bao).{0,20}(bi khoa|sap khoa|ngung|tam ngung|vo hieu hoa).{0,30}(xac minh|cap nhat|dang ky|lien he)'
+        - type: regex
+          field: content
+          pattern: '(?i)(nha mang|viettel|mobifone|vinaphone|vietnamobile).{0,30}(thong bao|yeu cau|canh bao).{0,30}(sim|so dien thoai|thue bao)'
+        - type: keyword_set
+          field: content
+          keywords: ['khoa sim', 'khoa so dien thoai', 'ngung thue bao', 'xac minh sim', 'cap nhat thong tin sim']
+          min_match: 2
+    signals:
+      risk_score_delta: 32
+      labels: [sim_lock_scam, identity_theft, phone_scam]
+      tags: [telecom_fraud, vi]
+    reason_template: 'Phat hien lua dao bao khoa SIM / thue bao de yeu cau cung cap thong tin ca nhan.'
+    examples:
+      - 'thue bao cua ban sap bi khoa, xac minh ngay'
+      - 'viettel thong bao sim bi ngung, lien he cap nhat'
+
+  - id: GA_IDENT_003_PERSONAL_INFO_HARVEST_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: identity_theft
+    severity: high
+    priority: 88
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(cung cap|gui|cho|nhap|xac nhan).{0,15}(ho ten|so cccd|ngay sinh|dia chi|so chung minh|so can cuoc|so the|4 so cuoi).{0,30}(de|de chung toi|giup)'
+        - type: keyword_set
+          field: content
+          keywords: ['ho ten', 'so cccd', 'ngay sinh', 'so dien thoai dang ky', 'so chung minh', '4 so cuoi the', 'ma so thue', 'ten tai khoan']
+          min_match: 3
+    signals:
+      risk_score_delta: 35
+      labels: [personal_info_theft, identity_theft, social_engineering]
+      tags: [data_harvest, vi]
+    reason_template: 'Phat hien yeu cau cung cap nhieu thong tin ca nhan (CCCD, ho ten, ngay sinh, so the) - nguy co danh cap danh tinh.'
+    examples:
+      - 'cung cap ho ten, so cccd va ngay sinh de xac minh'
+      - 'cho toi so chung minh va 4 so cuoi the de xu ly'

@@ -1,0 +1,51 @@
+rules:
+  - id: GA_FEE_001_PAY_FEE_TO_CLAIM_EN
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: advance_fee
+    severity: critical
+    priority: 100
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(pay|send|deposit).{0,20}(fee|gas fee|processing fee|unlock fee).{0,25}(claim|reward|withdraw|release)'
+        - type: regex
+          field: content
+          pattern: '(?i)(claim|withdraw).{0,25}(after|once).{0,20}(fee|gas fee|processing fee)'
+    signals:
+      risk_score_delta: 45
+      labels: [advance_fee_reward, fake_airdrop, recovery_refund_bait]
+      tags: [advance_fee]
+    reason_template: 'Detected request to pay a fee before receiving a reward.'
+    examples:
+      - 'Pay gas fee to unlock your airdrop.'
+      - 'Deposit processing fee before withdrawal.'
+
+  - id: GA_FEE_002_PAY_FEE_TO_CLAIM_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: advance_fee
+    severity: critical
+    priority: 100
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(nap|gui|dong).{0,20}(phi|gas fee|phi xu ly).{0,25}(nhan|rut|mo khoa|hoan tien)'
+        - type: regex
+          field: content
+          pattern: '(?i)(nhan|rut|mo khoa|hoan tien).{0,25}(sau khi).{0,20}(nap|dong).{0,20}phi'
+    signals:
+      risk_score_delta: 45
+      labels: [advance_fee_reward, fake_airdrop, recovery_refund_bait]
+      tags: [advance_fee, vi]
+    reason_template: 'Detected Vietnamese advance-fee claim pattern.'
+    examples:
+      - 'nap phi de nhan thuong'
+      - 'dong phi xu ly de hoan tien'
+      - 'rut tien sau khi nap phi'

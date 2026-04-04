@@ -1,0 +1,77 @@
+rules:
+  - id: GA_CONTACT_001_DM_ADMIN_FOR_CLAIM
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: contact_diversion
+    severity: high
+    priority: 84
+    applies_to: [text, ocr_text, handle]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(dm|message|contact).{0,20}(admin|support|mod).{0,20}(claim|reward|withdraw)'
+        - type: regex
+          field: content
+          pattern: '(?i)(nhan tin|lien he).{0,20}(admin|support|mod).{0,20}(nhan thuong|rut)'
+    signals:
+      risk_score_delta: 24
+      labels: [off_platform_contact, fake_support_admin, unofficial_channel]
+      tags: [diversion]
+    reason_template: 'Detected redirection to private admin/support contact for reward processing.'
+
+  - id: GA_CONTACT_002_MOVE_TO_TELEGRAM_OR_WHATSAPP
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: contact_diversion
+    severity: medium
+    priority: 74
+    applies_to: [text, ocr_text, handle]
+    conditions:
+      any:
+        - type: keyword_set
+          field: content
+          keywords: ['telegram', 'whatsapp', 'dm me', 'private chat']
+          min_match: 2
+        - type: keyword_set
+          field: content
+          keywords: ['telegram', 'whatsapp', 'ib rieng', 'chat rieng', 'zalo', 'facebook', 'inbox',
+                     'nhan tin rieng', 'lien lac zalo', 'add zalo', 'ket ban facebook',
+                     'messenger', 'viber', 'line app']
+          min_match: 2
+    signals:
+      risk_score_delta: 14
+      labels: [off_platform_contact, unofficial_channel]
+      tags: [contact_move]
+    reason_template: 'Detected move to private/off-platform contact channel.'
+
+  - id: GA_CONTACT_003_FAKE_SUPPORT_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: contact_diversion
+    severity: high
+    priority: 88
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: keyword_set
+          field: content
+          keywords: ['nhan vien ho tro', 'cskh', 'ho tro khach hang', 'tong dai vien', 'lien he ho tro']
+          min_match: 1
+        - type: regex
+          field: content
+          pattern: '(?i)(nhan vien|to|bo phan).{0,20}(ho tro|cham soc|ky thuat).{0,30}(lien he|nhan tin|goi dien|zalo|telegram)'
+        - type: regex
+          field: content
+          pattern: '(?i)(gia mao|mac nhan|gia vo).{0,20}(ngan hang|mo j|shopee|lazada|tiki|grab|gojek|vietcombank|techcombank|bidv|vietinbank)'
+    signals:
+      risk_score_delta: 30
+      labels: [fake_support, impersonation, off_platform_contact]
+      tags: [social_engineering, vi]
+    reason_template: 'Phat hien lua dao gia mao nhan vien ho tro / cham soc khach hang de chiem doat tai khoan.'
+    examples:
+      - 'nhan vien ho tro ngan hang lien he de xu ly'
+      - 'bo phan cskh yeu cau cung cap otp'

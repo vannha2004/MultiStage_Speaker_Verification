@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoiceGuard — AI Assistant</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+    .chat-layout { display: flex; height: calc(100vh - 64px); overflow: hidden; }
+
+    /* ═══ SIDEBAR ═══ */
+    .chat-sidebar {
+        width: 280px; min-width: 280px;
+        background: rgba(8,12,30,0.95); border-right: 1px solid var(--border-subtle);
+        display: flex; flex-direction: column; padding: 16px;
+    }
+    .sidebar-header {
+        display: flex; align-items: center; justify-content: space-between;
+        padding-bottom: 16px; border-bottom: 1px solid var(--border-subtle); margin-bottom: 12px;
+    }
+    .sidebar-header h3 { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+    .btn-new-chat {
+        display: flex; align-items: center; gap: 6px;
+        padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;
+        background: var(--accent-cyan-dim); color: var(--accent-cyan);
+        border: 1px solid rgba(0,212,255,0.2); cursor: pointer;
+        transition: all 0.2s;
+    }
+    .btn-new-chat:hover { background: rgba(0,212,255,0.15); }
+    .chat-history-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+    .chat-history-item {
+        padding: 10px 12px; border-radius: 8px; font-size: 13px;
+        color: var(--text-secondary); cursor: pointer; transition: all 0.2s;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        display: flex; align-items: center; gap: 8px;
+    }
+    .chat-history-item:hover { background: var(--bg-card); color: var(--text-primary); }
+    .chat-history-item.active { background: var(--bg-card-hover); color: var(--accent-cyan); }
+    .chat-history-item i.item-icon { font-size: 12px; opacity: 0.5; flex-shrink: 0; }
+    .chat-history-item .item-title { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+    .chat-delete-btn {
+        display: none; width: 24px; height: 24px; border: none; border-radius: 6px;
+        background: rgba(239,68,68,0.1); color: var(--accent-red); cursor: pointer;
+        font-size: 11px; flex-shrink: 0; align-items: center; justify-content: center;
+        transition: all 0.2s;
+    }
+    .chat-history-item:hover .chat-delete-btn { display: flex; }
+    .chat-delete-btn:hover { background: rgba(239,68,68,0.25); }
+    .sidebar-footer { padding-top: 12px; border-top: 1px solid var(--border-subtle); }
+    .sidebar-footer a {
+        display: flex; align-items: center; gap: 8px;
+        font-size: 13px; color: var(--text-secondary); text-decoration: none;
+        padding: 8px; border-radius: 8px; transition: all 0.2s;
+    }
+    .sidebar-footer a:hover { background: var(--bg-card); color: var(--accent-cyan); }
+
+    /* ═══ MAIN CHAT ═══ */
+    .chat-main { flex: 1; display: flex; flex-direction: column; }
+
+    .chat-messages {
+        flex: 1; overflow-y: auto; padding: 32px;
+        display: flex; flex-direction: column; gap: 20px;
+    }
+    .chat-messages::-webkit-scrollbar { width: 4px; }
+    .chat-messages::-webkit-scrollbar-thumb { background: var(--text-tertiary); border-radius: 2px; }
+
+    .chat-welcome {
+        text-align: center; margin: auto; max-width: 500px;
+    }
+    .chat-welcome .cw-icon {
+        width: 72px; height: 72px; border-radius: 20px;
+        background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+        display: flex; align-items: center; justify-content: center;
+        font-size: 32px; color: #fff; margin: 0 auto 20px;
+        box-shadow: 0 0 40px rgba(0,212,255,0.3);
+    }
+    .chat-welcome h2 { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+    .chat-welcome p { font-size: 14px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 24px; }
+    .quick-prompts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .quick-prompt {
+        padding: 8px 14px; border-radius: 10px; font-size: 12px;
+        background: var(--bg-card); border: 1px solid var(--border-subtle);
+        color: var(--text-secondary); cursor: pointer; transition: all 0.2s;
+        font-family: var(--font-sans);
+    }
+    .quick-prompt:hover { border-color: var(--border-glow); color: var(--accent-cyan); }
+
+    /* Message Bubbles */
+    .msg-row { display: flex; gap: 12px; max-width: 800px; }
+    .msg-row.user { margin-left: auto; flex-direction: row-reverse; }
+    .msg-avatar {
+        width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 14px;
+    }
+    .msg-row.ai .msg-avatar { background: var(--accent-cyan-dim); color: var(--accent-cyan); }
+    .msg-row.user .msg-avatar { background: rgba(139,92,246,0.12); color: var(--accent-purple); }
+    .msg-bubble {
+        padding: 14px 18px; border-radius: 14px; font-size: 14px;
+        line-height: 1.6; max-width: 600px; word-wrap: break-word;
+        animation: msgIn 0.3s ease;
+    }
+    @keyframes msgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .msg-row.ai .msg-bubble { background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary); }
+    .msg-row.user .msg-bubble { background: linear-gradient(135deg, rgba(0,212,255,0.15), rgba(59,130,246,0.15)); border: 1px solid rgba(0,212,255,0.2); }
+    .msg-bubble p { margin-bottom: 8px; }
+    .msg-bubble p:last-child { margin-bottom: 0; }
+    .msg-bubble code { background: var(--bg-surface); padding: 2px 6px; border-radius: 4px; font-family: var(--font-mono); font-size: 13px; }
+    .msg-time { font-size: 10px; color: var(--text-tertiary); margin-top: 4px; }
+    .msg-typing { display: flex; gap: 4px; padding: 14px 18px; }
+    .msg-typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--text-tertiary); animation: typing 1.4s infinite; }
+    .msg-typing span:nth-child(2) { animation-delay: 0.2s; }
+    .msg-typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typing { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+
+    /* Input Area */
+    .chat-input-area {
+        padding: 16px 32px 24px; border-top: 1px solid var(--border-subtle);
+        background: rgba(6,10,24,0.8); backdrop-filter: blur(10px);
+    }
+    .chat-input-wrap {
+        display: flex; align-items: center; gap: 10px;
+        background: var(--bg-card); border: 1px solid var(--border-subtle);
+        border-radius: 14px; padding: 4px 4px 4px 16px;
+        transition: border-color 0.2s;
+    }
+    .chat-input-wrap:focus-within { border-color: var(--accent-cyan); }
+    #chat-input {
+        flex: 1; background: none; border: none; color: var(--text-primary);
+        font-family: var(--font-sans); font-size: 14px; padding: 10px 0;
+        outline: none;
+    }
+    #chat-input::placeholder { color: var(--text-tertiary); }
+    .chat-voice-btn, .chat-send-btn, .chat-img-btn {
+        width: 40px; height: 40px; border-radius: 10px; border: none; cursor: pointer;
+        display: flex; align-items: center; justify-content: center; font-size: 16px;
+        transition: all 0.2s;
+    }
+    .chat-img-btn {
+        background: var(--bg-surface); color: var(--text-secondary); position: relative;
+    }
+    .chat-img-btn:hover { color: #f59e0b; background: rgba(245,158,11,0.1); }
+    .chat-img-btn.analyzing {
+        background: rgba(245,158,11,0.15); color: #f59e0b;
+        animation: mic-pulse-bg 1.2s infinite;
+    }
+    .chat-img-btn .img-badge {
+        position: absolute; top: -2px; right: -2px; width: 12px; height: 12px;
+        border-radius: 50%; background: #f59e0b; border: 2px solid var(--bg-card);
+        display: none; animation: badgePop 0.3s ease;
+    }
+    .chat-img-btn.has-file .img-badge { display: block; }
+    @keyframes badgePop { from { transform: scale(0); } to { transform: scale(1); } }
+    .chat-voice-btn {
+        background: var(--bg-surface); color: var(--text-secondary);
+    }
+    .chat-voice-btn:hover { color: var(--accent-cyan); background: var(--accent-cyan-dim); }
+    .chat-voice-btn.recording { background: rgba(239,68,68,0.15); color: var(--accent-red); animation: mic-pulse-bg 1.2s infinite; }
+    .chat-send-btn {
+        background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+        color: #fff;
+    }
+    .chat-send-btn:hover { box-shadow: 0 0 20px rgba(0,212,255,0.3); }
+    .chat-send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .chat-hint { text-align: center; font-size: 11px; color: var(--text-tertiary); margin-top: 8px; }
+
+    /* Scam analysis result styling */
+    .scam-result-card {
+        margin-top: 10px; padding: 14px; border-radius: 12px;
+        background: rgba(245,158,11,0.06); border: 1px solid rgba(245,158,11,0.18);
+    }
+    .scam-result-card.safe {
+        background: rgba(34,197,94,0.06); border-color: rgba(34,197,94,0.18);
+    }
+    .scam-result-card.suspicious {
+        background: rgba(245,158,11,0.08); border-color: rgba(245,158,11,0.22);
+    }
+    .scam-result-card.high_risk, .scam-result-card.likely_scam {
+        background: rgba(239,68,68,0.08); border-color: rgba(239,68,68,0.22);
+    }
+    .scam-score-badge {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 700;
+        margin-bottom: 8px;
+    }
+    .scam-score-badge.safe { background: rgba(34,197,94,0.15); color: #22c55e; }
+    .scam-score-badge.suspicious { background: rgba(245,158,11,0.15); color: #f59e0b; }
+    .scam-score-badge.high_risk { background: rgba(239,68,68,0.15); color: #ef4444; }
+    .scam-score-badge.likely_scam { background: rgba(220,38,38,0.2); color: #dc2626; }
+    .scam-patterns {
+        display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px;
+    }
+    .scam-pattern-tag {
+        padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 500;
+        background: rgba(139,92,246,0.12); color: var(--accent-purple);
+    }
+    .scam-img-preview {
+        max-width: 200px; max-height: 150px; border-radius: 8px;
+        margin-top: 8px; border: 1px solid var(--border-subtle);
+        object-fit: cover;
+    }
+
+    @media (max-width: 768px) { .chat-sidebar { display: none; } }
+    </style>
+</head>
+<body>
+    <!-- NAV -->
+    <nav class="top-nav">
+        <div class="nav-brand">
+            <a href="/"><img src="{{ url_for('static', filename='images/SICT-Logo.svg') }}" alt="SICT" style="height:36px;"></a>
+            <div class="brand-text">
+                <span class="brand-name">VoiceGuard</span>
+                <span class="brand-tag">AI Assistant</span>
+            </div>
+        </div>
+        <div class="nav-center">
+            <span class="nav-status"><i class="fas fa-circle status-dot"></i> Gemini 2.5 Flash</span>
+        </div>
+        <div class="nav-right">
+            <a href="/dashboard" class="nav-btn"><i class="fas fa-chart-line"></i> <span>Dashboard</span></a>
+            <a href="/" class="nav-btn"><i class="fas fa-home"></i></a>
+        </div>
+    </nav>
+
+    <!-- CHAT LAYOUT -->
+    <div class="chat-layout">
+        <!-- Sidebar -->
+        <aside class="chat-sidebar">
+            <div class="sidebar-header">
+                <h3><i class="fas fa-comments" style="color:var(--accent-cyan);margin-right:6px;"></i> Lịch sử</h3>
+                <button class="btn-new-chat" id="new-chat-btn"><i class="fas fa-plus"></i> Mới</button>
+            </div>
+            <div class="chat-history-list" id="chat-history-list">
+                <!-- Populated by JS from localStorage -->
+            </div>
+            <div class="sidebar-footer">
+                <a href="/dashboard"><i class="fas fa-arrow-left"></i> Quay lại Dashboard</a>
+            </div>
+        </aside>
+
+        <!-- Main Chat -->
+        <section class="chat-main">
+            <div class="chat-messages" id="chat-messages">
+                <div class="chat-welcome" id="chat-welcome">
+                    <div class="cw-icon"><i class="fas fa-robot"></i></div>
+                    <h2>VoiceGuard Assistant</h2>
+                    <p>Xin chào! Tôi là trợ lý AI của ngân hàng VoiceGuard. Hãy hỏi tôi về hệ thống bảo mật giọng nói, hoặc bất kỳ thắc mắc nào về dịch vụ.</p>
+                    <div class="quick-prompts">
+                        <button class="quick-prompt" data-q="Hệ thống chống tấn công phát lại hoạt động như thế nào?">🛡️ Chống Replay Attack</button>
+                        <button class="quick-prompt" data-q="Giải thích về 3 tầng xác thực của VoiceGuard">🔐 3 tầng bảo mật</button>
+                        <button class="quick-prompt" onclick="document.getElementById('scam-image-input').click()" style="border-color:rgba(245,158,11,0.3);color:#f59e0b;">📷 Phân tích ảnh lừa đảo</button>
+                        <button class="quick-prompt" data-q="Số dư tài khoản hiện tại của tôi là bao nhiêu?">💰 Kiểm tra số dư</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-input-area">
+                <div class="chat-input-wrap">
+                    <input type="text" id="chat-input" placeholder="Nhập tin nhắn hoặc bấm mic để nói..." autocomplete="off">
+                    <input type="file" id="scam-image-input" accept="image/*" style="display:none">
+                    <button class="chat-img-btn" id="chat-img-btn" title="Tải ảnh phân tích lừa đảo"><i class="fas fa-image"></i><span class="img-badge"></span></button>
+                    <button class="chat-voice-btn" id="chat-voice-btn" title="Thu âm giọng nói"><i class="fas fa-microphone"></i></button>
+                    <button class="chat-send-btn" id="chat-send-btn" title="Gửi"><i class="fas fa-paper-plane"></i></button>
+                </div>
+                <div class="chat-hint">VoiceGuard AI · Powered by Gemini 2.5 Flash · 📷 Ảnh lừa đảo · 🎙️ Nhấn giữ mic</div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+    // ══════════════════════════════════════
+    //  CHATBOT STATE
+    // ══════════════════════════════════════
+    const STORAGE_KEY = 'voiceguard_chats';
+    let allChats = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let currentChatId = null;
+    let isVoiceRecording = false;
+    let chatMediaRecorder = null;
+    let chatAudioChunks = [];
+
+    // ══════════════════════════════════════
+    //  INIT
+    // ══════════════════════════════════════
+    document.addEventListener('DOMContentLoaded', () => {
+        renderHistoryList();
+
+        document.getElementById('chat-send-btn').addEventListener('click', sendMessage);
+        document.getElementById('chat-input').addEventListener('keydown', e => {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+        });
+        document.getElementById('new-chat-btn').addEventListener('click', startNewChat);
+
+        // Quick prompts
+        document.querySelectorAll('.quick-prompt').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.getElementById('chat-input').value = btn.dataset.q;
+                sendMessage();
+            });
+        });
+
+        // Voice button — hold to record
+        const voiceBtn = document.getElementById('chat-voice-btn');
+        voiceBtn.addEventListener('mousedown', startVoiceInput);
+        voiceBtn.addEventListener('mouseup', stopVoiceInput);
+        voiceBtn.addEventListener('mouseleave', stopVoiceInput);
+        voiceBtn.addEventListener('touchstart', e => { e.preventDefault(); startVoiceInput(); });
+        voiceBtn.addEventListener('touchend', stopVoiceInput);
+
+        // Request mic
+        // Image upload button
+        document.getElementById('chat-img-btn').addEventListener('click', () => {
+            document.getElementById('scam-image-input').click();
+        });
+        document.getElementById('scam-image-input').addEventListener('change', handleScamImageUpload);
+
+        navigator.mediaDevices.getUserMedia({ audio: true })
+            .then(stream => { window.chatAudioStream = stream; })
+            .catch(() => {});
+    });
+
+    // ══════════════════════════════════════
+    //  CHAT HISTORY (localStorage)
+    // ══════════════════════════════════════
+    function saveChats() { localStorage.setItem(STORAGE_KEY, JSON.stringify(allChats)); }
+
+    function renderHistoryList() {
+        const list = document.getElementById('chat-history-list');
+        list.innerHTML = '';
+        allChats.forEach((chat, i) => {
+            const item = document.createElement('div');
+            item.className = 'chat-history-item' + (chat.id === currentChatId ? ' active' : '');
+            item.innerHTML = `<i class="fas fa-message item-icon"></i><span class="item-title">${chat.title || 'Cuộc trò chuyện mới'}</span><button class="chat-delete-btn" data-id="${chat.id}" title="Xóa cuộc trò chuyện"><i class="fas fa-trash"></i></button>`;
+            item.querySelector('.item-title').addEventListener('click', () => loadChat(chat.id));
+            item.querySelector('.item-icon').addEventListener('click', () => loadChat(chat.id));
+            item.querySelector('.chat-delete-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                deleteChat(chat.id);
+            });
+            list.appendChild(item);
+        });
+    }
+
+    function deleteChat(id) {
+        if (!confirm('Xóa cuộc trò chuyện này?')) return;
+        allChats = allChats.filter(c => c.id !== id);
+        saveChats();
+        if (currentChatId === id) {
+            currentChatId = null;
+            const container = document.getElementById('chat-messages');
+            container.innerHTML = '';
+            const welcome = document.createElement('div');
+            welcome.className = 'chat-welcome'; welcome.id = 'chat-welcome';
+            welcome.innerHTML = `<div class="cw-icon"><i class="fas fa-robot"></i></div>
+                <h2>VoiceGuard Assistant</h2>
+                <p>Xin chào! Tôi là trợ lý AI. Hãy hỏi tôi bất kỳ điều gì.</p>`;
+            container.appendChild(welcome);
+        }
+        renderHistoryList();
+    }
+
+    function startNewChat() {
+        currentChatId = Date.now().toString();
+        const newChat = { id: currentChatId, title: '', messages: [] };
+        allChats.unshift(newChat);
+        saveChats();
+        renderHistoryList();
+        renderMessages([]);
+        document.getElementById('chat-welcome').style.display = '';
+    }
+
+    function loadChat(id) {
+        currentChatId = id;
+        const chat = allChats.find(c => c.id === id);
+        if (chat) {
+            renderMessages(chat.messages);
+            document.getElementById('chat-welcome').style.display = 'none';
+        }
+        renderHistoryList();
+    }
+
+    function getCurrentChat() {
+        if (!currentChatId) startNewChat();
+        return allChats.find(c => c.id === currentChatId);
+    }
+
+    // ══════════════════════════════════════
+    //  RENDER MESSAGES
+    // ══════════════════════════════════════
+    function renderMessages(messages) {
+        const container = document.getElementById('chat-messages');
+        container.innerHTML = '';
+        if (messages.length === 0) {
+            container.innerHTML = document.getElementById('chat-welcome') ? '' : '';
+            // Re-add welcome
+            const welcome = document.createElement('div');
+            welcome.className = 'chat-welcome'; welcome.id = 'chat-welcome';
+            welcome.innerHTML = `<div class="cw-icon"><i class="fas fa-robot"></i></div>
+                <h2>VoiceGuard Assistant</h2>
+                <p>Xin chào! Tôi là trợ lý AI. Hãy hỏi tôi bất kỳ điều gì.</p>`;
+            container.appendChild(welcome);
+            return;
+        }
+        messages.forEach(m => appendMessageDOM(m.role, m.content, m.time, false));
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function appendMessageDOM(role, content, time, scroll = true) {
+        const container = document.getElementById('chat-messages');
+        const welcome = document.getElementById('chat-welcome');
+        if (welcome) welcome.style.display = 'none';
+
+        const row = document.createElement('div');
+        row.className = `msg-row ${role}`;
+
+        const avatar = role === 'ai'
+            ? '<div class="msg-avatar"><i class="fas fa-robot"></i></div>'
+            : '<div class="msg-avatar"><i class="fas fa-user"></i></div>';
+
+        // Simple markdown-ish render
+        let html = content
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*(.*?)\*/g, '<em>$1</em>')
+            .replace(/`(.*?)`/g, '<code>$1</code>')
+            .replace(/\n/g, '<br>');
+
+        row.innerHTML = `${avatar}
+            <div>
+                <div class="msg-bubble">${html}</div>
+                <div class="msg-time">${time || ''}</div>
+            </div>`;
+        container.appendChild(row);
+        if (scroll) container.scrollTop = container.scrollHeight;
+        return row;
+    }
+
+    function showTyping() {
+        const container = document.getElementById('chat-messages');
+        const row = document.createElement('div');
+        row.className = 'msg-row ai'; row.id = 'typing-indicator';
+        row.innerHTML = `<div class="msg-avatar"><i class="fas fa-robot"></i></div>
+            <div class="msg-bubble msg-typing"><span></span><span></span><span></span></div>`;
+        container.appendChild(row);
+        container.scrollTop = container.scrollHeight;
+    }
+    function hideTyping() { const el = document.getElementById('typing-indicator'); if (el) el.remove(); }
+
+    // ══════════════════════════════════════
+    //  SEND MESSAGE
+    // ══════════════════════════════════════
+    async function sendMessage() {
+        const input = document.getElementById('chat-input');
+        const text = input.value.trim();
+        if (!text) return;
+        input.value = '';
+
+        const chat = getCurrentChat();
+        const time = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+        const userMsg = { role: 'user', content: text, time };
+        chat.messages.push(userMsg);
+
+        // Update title from first message
+        if (chat.messages.filter(m => m.role === 'user').length === 1) {
+            chat.title = text.substring(0, 40) + (text.length > 40 ? '...' : '');
+        }
+        saveChats(); renderHistoryList();
+        appendMessageDOM('user', text, time);
+
+        // Send to backend
+        showTyping();
+        document.getElementById('chat-send-btn').disabled = true;
+
+        try {
+            const history = chat.messages.slice(0, -1).map(m => ({
+                role: m.role === 'ai' ? 'model' : 'user',
+                content: m.content
+            }));
+
+            const res = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: text, history })
+            });
+            const data = await res.json();
+            hideTyping();
+
+            const reply = data.reply || 'Xin lỗi, tôi không thể trả lời lúc này.';
+            const aiTime = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+            const aiMsg = { role: 'ai', content: reply, time: aiTime };
+            chat.messages.push(aiMsg);
+            saveChats();
+            appendMessageDOM('ai', reply, aiTime);
+
+        } catch (err) {
+            hideTyping();
+            appendMessageDOM('ai', '❌ Lỗi kết nối server. Vui lòng thử lại.', '');
+        }
+        document.getElementById('chat-send-btn').disabled = false;
+    }
+
+    // ══════════════════════════════════════
+    //  VOICE INPUT (STT via Zipformer)
+    // ══════════════════════════════════════
+    function startVoiceInput() {
+        if (isVoiceRecording || !window.chatAudioStream) return;
+        isVoiceRecording = true;
+        chatAudioChunks = [];
+        chatMediaRecorder = new MediaRecorder(window.chatAudioStream);
+        chatMediaRecorder.ondataavailable = e => { if (e.data.size > 0) chatAudioChunks.push(e.data); };
+        chatMediaRecorder.start();
+        document.getElementById('chat-voice-btn').classList.add('recording');
+        document.getElementById('chat-input').placeholder = '🎙️ Đang ghi âm...';
+    }
+
+    function stopVoiceInput() {
+        if (!isVoiceRecording || !chatMediaRecorder) return;
+        chatMediaRecorder.onstop = async () => {
+            const blob = new Blob(chatAudioChunks, { type: 'audio/webm' });
+            document.getElementById('chat-input').placeholder = '⏳ Đang nhận dạng giọng nói...';
+
+            const fd = new FormData();
+            fd.append('audio', blob, 'voice.webm');
+            try {
+                const res = await fetch('/api/stt', { method: 'POST', body: fd });
+                const data = await res.json();
+                if (data.text) {
+                    document.getElementById('chat-input').value = data.text;
+                    document.getElementById('chat-input').placeholder = 'Nhập tin nhắn hoặc bấm mic để nói...';
+                    // Auto-send
+                    sendMessage();
+                } else {
+                    document.getElementById('chat-input').placeholder = 'Không nhận được giọng nói. Thử lại...';
+                }
+            } catch {
+                document.getElementById('chat-input').placeholder = 'Lỗi STT. Thử lại...';
+            }
+        };
+        chatMediaRecorder.stop();
+        isVoiceRecording = false;
+        document.getElementById('chat-voice-btn').classList.remove('recording');
+    }
+
+    // ══════════════════════════════════════
+    //  SCAM IMAGE ANALYSIS
+    // ══════════════════════════════════════
+    async function handleScamImageUpload(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const imgBtn = document.getElementById('chat-img-btn');
+        imgBtn.classList.add('analyzing');
+
+        // Create preview URL
+        const previewUrl = URL.createObjectURL(file);
+
+        // Show user message with image preview
+        const chat = getCurrentChat();
+        const time = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+        const userMsg = { role: 'user', content: `📷 Đang phân tích ảnh lừa đảo: ${file.name}`, time };
+        chat.messages.push(userMsg);
+        if (chat.messages.filter(m => m.role === 'user').length === 1) {
+            chat.title = '📷 Phân tích ảnh lừa đảo';
+        }
+        saveChats(); renderHistoryList();
+
+        // Render user message with image preview
+        const container = document.getElementById('chat-messages');
+        const welcome = document.getElementById('chat-welcome');
+        if (welcome) welcome.style.display = 'none';
+
+        const userRow = document.createElement('div');
+        userRow.className = 'msg-row user';
+        userRow.innerHTML = `<div class="msg-avatar"><i class="fas fa-user"></i></div>
+            <div>
+                <div class="msg-bubble">
+                    📷 Phân tích ảnh lừa đảo<br>
+                    <img src="${previewUrl}" class="scam-img-preview" alt="Ảnh phân tích">
+                </div>
+                <div class="msg-time">${time}</div>
+            </div>`;
+        container.appendChild(userRow);
+        container.scrollTop = container.scrollHeight;
+
+        // Show typing
+        showTyping();
+        document.getElementById('chat-send-btn').disabled = true;
+
+        try {
+            const fd = new FormData();
+            fd.append('image', file);
+
+            const res = await fetch('/api/scam_analyze', { method: 'POST', body: fd });
+            const data = await res.json();
+            hideTyping();
+
+            if (data.status === 'success') {
+                const riskBand = data.risk_band || 'safe';
+                const riskScore = data.risk_score;
+                const patterns = data.matched_patterns || [];
+
+                // Build risk badge
+                const bandLabels = {
+                    safe: '✅ An toàn', suspicious: '⚠️ Đáng ngờ',
+                    high_risk: '🔴 Rủi ro cao', likely_scam: '🚨 Rất có thể là lừa đảo',
+                    unknown: '🔍 Phân tích AI'
+                };
+                const bandLabel = bandLabels[riskBand] || riskBand;
+
+                // Build structured response
+                let replyHtml = '';
+                if (riskScore >= 0) {
+                    replyHtml += `<div class="scam-result-card ${riskBand}">`;
+                    replyHtml += `<div class="scam-score-badge ${riskBand}"><i class="fas fa-shield-alt"></i> ${bandLabel} — ${riskScore}/100</div>`;
+                    if (data.verdict) replyHtml += `<div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">${data.verdict}</div>`;
+                    if (patterns.length > 0) {
+                        replyHtml += '<div class="scam-patterns">';
+                        patterns.forEach(p => {
+                            replyHtml += `<span class="scam-pattern-tag">${p.replace(/_/g, ' ')}</span>`;
+                        });
+                        replyHtml += '</div>';
+                    }
+                    replyHtml += '</div>';
+                }
+
+                const fullReply = data.reply + '\n\n' + replyHtml;
+                const aiTime = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+                const aiMsg = { role: 'ai', content: data.reply, time: aiTime };
+                chat.messages.push(aiMsg);
+                saveChats();
+
+                // Custom render with HTML support for the risk card
+                const aiRow = document.createElement('div');
+                aiRow.className = 'msg-row ai';
+                let formattedReply = data.reply
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                    .replace(/`(.*?)`/g, '<code>$1</code>')
+                    .replace(/\n/g, '<br>');
+
+                aiRow.innerHTML = `<div class="msg-avatar"><i class="fas fa-robot"></i></div>
+                    <div>
+                        <div class="msg-bubble">${formattedReply}${replyHtml}</div>
+                        <div class="msg-time">${aiTime}</div>
+                    </div>`;
+                container.appendChild(aiRow);
+                container.scrollTop = container.scrollHeight;
+            } else {
+                appendMessageDOM('ai', '❌ ' + (data.reply || 'Lỗi phân tích ảnh'), '');
+            }
+        } catch (err) {
+            hideTyping();
+            appendMessageDOM('ai', '❌ Lỗi kết nối server khi phân tích ảnh.', '');
+        }
+
+        imgBtn.classList.remove('analyzing');
+        document.getElementById('chat-send-btn').disabled = false;
+        // Reset file input
+        e.target.value = '';
+        URL.revokeObjectURL(previewUrl);
+    }
+    </script>
+</body>
+</html>

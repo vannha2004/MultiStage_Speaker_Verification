@@ -17,4 +17,5 @@ source/models/
 .agent/
 .gemini/
 *.tmp
-temp/
+temp/
+.env

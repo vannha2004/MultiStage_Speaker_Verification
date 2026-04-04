@@ -1,0 +1,46 @@
+rules:
+  - id: GA_WALLET_001_CONNECT_WALLET_TO_CLAIM
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: wallet_risk
+    severity: high
+    priority: 88
+    applies_to: [text, ocr_text, wallet]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(connect wallet|link wallet).{0,20}(claim|reward|airdrop)'
+        - type: regex
+          field: content
+          pattern: '(?i)(ket noi vi).{0,20}(nhan thuong|airdrop)'
+    signals:
+      risk_score_delta: 22
+      labels: [connect_wallet_risk, fake_airdrop]
+      tags: [wallet_connect]
+    reason_template: 'Detected wallet-connection request tied to claiming a reward.'
+
+  - id: GA_WALLET_002_APPROVE_SIGN_FOR_REWARD
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: wallet_risk
+    severity: critical
+    priority: 96
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: keyword_set
+          field: content
+          keywords: ['approve transaction', 'sign message', 'wallet verification', 'enable claim']
+          min_match: 2
+        - type: keyword_set
+          field: content
+          keywords: ['ky giao dich', 'xac minh vi', 'bat quyen nhan thuong', 'phe duyet giao dich']
+          min_match: 2
+    signals:
+      risk_score_delta: 30
+      labels: [wallet_drain_risk, connect_wallet_risk]
+      tags: [approval_risk]
+    reason_template: 'Detected transaction approval/signing request in a reward flow.'

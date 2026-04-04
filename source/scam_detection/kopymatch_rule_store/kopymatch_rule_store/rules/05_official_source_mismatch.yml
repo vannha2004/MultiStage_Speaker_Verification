@@ -1,0 +1,66 @@
+rules:
+  - id: GA_OFFICIAL_001_BRAND_DOMAIN_NOT_IN_REGISTRY
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: official_mismatch
+    severity: critical
+    priority: 100
+    applies_to: [domain, metadata]
+    conditions:
+      all:
+        - type: entity_present
+          entity: brand_name
+        - type: registry_lookup
+          registry: official_sources
+          entity: domain
+          operator: not_in_brand_official_domains
+    signals:
+      risk_score_delta: 35
+      labels: [official_source_mismatch, suspicious_domain, unofficial_channel]
+      tags: [registry_mismatch]
+    reason_template: 'Domain does not match the official registry for the referenced brand.'
+
+  - id: GA_OFFICIAL_002_HANDLE_NOT_IN_REGISTRY
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: official_mismatch
+    severity: critical
+    priority: 100
+    applies_to: [handle, metadata]
+    conditions:
+      all:
+        - type: entity_present
+          entity: brand_name
+        - type: registry_lookup
+          registry: official_sources
+          entity: handle
+          operator: not_in_brand_official_handles
+    signals:
+      risk_score_delta: 35
+      labels: [official_source_mismatch, unofficial_channel, suspicious_handle]
+      tags: [registry_mismatch]
+    reason_template: 'Handle/channel does not match the official registry for the referenced brand.'
+
+  - id: GA_OFFICIAL_003_DOMAIN_HANDLE_CROSSLINK_FAIL
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: official_mismatch
+    severity: high
+    priority: 92
+    applies_to: [domain, handle, metadata]
+    conditions:
+      any:
+        - type: metadata_flag
+          field: website_links_to_handle
+          equals: false
+        - type: metadata_flag
+          field: handle_links_back_to_domain
+          equals: false
+    signals:
+      risk_score_delta: 18
+      labels: [official_source_mismatch, unofficial_channel]
+      tags: [crosslink_failure]
+    reason_template: 'Domain and handle fail official cross-link validation.'

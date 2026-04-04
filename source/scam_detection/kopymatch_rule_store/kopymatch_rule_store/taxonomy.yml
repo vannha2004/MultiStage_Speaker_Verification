@@ -1,0 +1,34 @@
+module: giveaway_airdrop_fake
+labels:
+  - send_x_get_y
+  - advance_fee_reward
+  - fake_airdrop
+  - fake_giveaway
+  - urgency_pressure
+  - impersonation_brand
+  - unofficial_channel
+  - official_source_mismatch
+  - suspicious_domain
+  - suspicious_url_structure
+  - connect_wallet_risk
+  - wallet_drain_risk
+  - off_platform_contact
+  - fake_support_admin
+  - recovery_refund_bait
+  - suspicious_handle
+risk_bands:
+  safe: [0, 24]
+  suspicious: [25, 59]
+  high_risk: [60, 84]
+  likely_scam: [85, 100]
+scoring_policy:
+  cap_min: 0
+  cap_max: 100
+  combine: additive_with_cap
+  default_confidence_weight:
+    text: 1.0
+    ocr_text: 0.8
+    url: 1.0
+    domain: 1.0
+    handle: 0.9
+    wallet: 0.9

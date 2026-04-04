@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoiceGuard — Admin Security Console</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+    /* ═══ ADMIN LOGIN ═══ */
+    .admin-login-overlay {
+        position: fixed; inset: 0; z-index: 999;
+        background: var(--bg-deep); display: flex; align-items: center; justify-content: center;
+    }
+    .admin-login-panel {
+        width: 400px; max-width: 90vw; padding: 40px;
+        background: var(--bg-card); border: 1px solid var(--border-glow);
+        border-radius: 20px; box-shadow: var(--shadow-glow-cyan); text-align: center;
+    }
+    .admin-login-panel .al-icon {
+        width: 64px; height: 64px; border-radius: 18px;
+        background: linear-gradient(135deg, var(--accent-red), var(--accent-purple));
+        display: flex; align-items: center; justify-content: center;
+        font-size: 28px; color: #fff; margin: 0 auto 20px;
+    }
+    .admin-login-panel h2 { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+    .admin-login-panel p { font-size: 13px; color: var(--text-secondary); margin-bottom: 24px; }
+    .admin-login-panel .login-error { color: var(--accent-red); font-size: 12px; margin-top: 8px; display: none; }
+
+    /* ═══ ADMIN LAYOUT ═══ */
+    .admin-body { display: none; }
+    .admin-body.active { display: block; }
+
+    .admin-grid {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+        padding: 32px; max-width: 1400px; margin: 0 auto;
+    }
+    .admin-card {
+        background: var(--bg-card); border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-lg); padding: 24px;
+    }
+    .admin-card-title {
+        font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+        color: var(--text-secondary); margin-bottom: 16px;
+        display: flex; align-items: center; gap: 8px;
+    }
+    .admin-card-title i { color: var(--accent-cyan); }
+    .admin-card.full-width { grid-column: 1 / -1; }
+
+    /* Stats Row */
+    .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; grid-column: 1 / -1; }
+    .stat-card {
+        background: var(--bg-card); border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md); padding: 20px; text-align: center;
+    }
+    .stat-card .stat-icon {
+        width: 40px; height: 40px; border-radius: 12px; margin: 0 auto 12px;
+        display: flex; align-items: center; justify-content: center; font-size: 18px;
+    }
+    .stat-card .stat-value { font-size: 28px; font-weight: 800; font-family: var(--font-mono); }
+    .stat-card .stat-label { font-size: 11px; color: var(--text-secondary); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    /* Transaction Map */
+    .map-container {
+        height: 300px; border-radius: var(--radius-md); overflow: hidden;
+        background: var(--bg-surface); position: relative;
+    }
+    .map-container canvas { width: 100%; height: 100%; }
+
+    /* Fraud Table */
+    .fraud-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .fraud-table th {
+        text-align: left; padding: 10px 14px; font-size: 11px; font-weight: 600;
+        text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-tertiary);
+        border-bottom: 1px solid var(--border-subtle);
+    }
+    .fraud-table td {
+        padding: 10px 14px; border-bottom: 1px solid var(--border-subtle);
+        color: var(--text-secondary);
+    }
+    .fraud-table tr:hover td { background: rgba(0,212,255,0.02); }
+    .fraud-tag {
+        font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 4px;
+        text-transform: uppercase;
+    }
+    .fraud-tag.blocked { background: var(--accent-red-dim); color: var(--accent-red); }
+    .fraud-tag.warning { background: rgba(245,158,11,0.12); color: var(--accent-amber); }
+
+    /* Waveform Heatmap */
+    .heatmap-container { position: relative; }
+    .heatmap-canvas { width: 100%; height: 200px; border-radius: var(--radius-md); background: var(--bg-surface); }
+    .heatmap-legend { display: flex; gap: 16px; justify-content: center; margin-top: 12px; font-size: 11px; color: var(--text-secondary); }
+    .heatmap-legend span { display: flex; align-items: center; gap: 4px; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+    .legend-dot.normal { background: var(--accent-cyan); }
+    .legend-dot.emphasis { background: var(--accent-red); }
+
+    @media (max-width: 900px) {
+        .admin-grid { grid-template-columns: 1fr; }
+        .stats-row { grid-template-columns: 1fr 1fr; }
+    }
+    </style>
+</head>
+<body>
+    <!-- NAV -->
+    <nav class="top-nav">
+        <div class="nav-brand">
+            <a href="/"><img src="{{ url_for('static', filename='images/SICT-Logo.svg') }}" alt="SICT" style="height:36px;"></a>
+            <div class="brand-text">
+                <span class="brand-name">VoiceGuard</span>
+                <span class="brand-tag">Security Console</span>
+            </div>
+        </div>
+        <div class="nav-center">
+            <span class="nav-status"><i class="fas fa-circle status-dot" style="color:var(--accent-red);"></i> Admin Mode</span>
+        </div>
+        <div class="nav-right">
+            <a href="/dashboard" class="nav-btn"><i class="fas fa-chart-line"></i> <span>Dashboard</span></a>
+            <a href="/" class="nav-btn"><i class="fas fa-home"></i></a>
+        </div>
+    </nav>
+
+    <!-- LOGIN GATE -->
+    <div class="admin-login-overlay" id="admin-login">
+        <div class="admin-login-panel">
+            <div class="al-icon"><i class="fas fa-lock"></i></div>
+            <h2>Admin Authentication</h2>
+            <p>Nhập mật khẩu quản trị viên để truy cập bảng điều khiển bảo mật.</p>
+            <input type="password" id="admin-password" class="neo-input" placeholder="Mật khẩu Admin" style="margin-bottom:12px;">
+            <button class="btn-primary" id="admin-login-btn" style="width:100%;justify-content:center;padding:12px;border-radius:10px;font-size:14px;cursor:pointer;border:none;background:linear-gradient(135deg,var(--accent-red),var(--accent-purple));color:#fff;font-weight:600;font-family:var(--font-sans);">
+                <i class="fas fa-key"></i> Đăng nhập
+            </button>
+            <div class="login-error" id="login-error">Sai mật khẩu. Vui lòng thử lại.</div>
+        </div>
+    </div>
+
+    <!-- ADMIN BODY -->
+    <div class="admin-body" id="admin-body">
+        <div class="admin-grid">
+            <!-- Stats Row -->
+            <div class="stats-row">
+                <div class="stat-card">
+                    <div class="stat-icon" style="background:var(--accent-cyan-dim);color:var(--accent-cyan);"><i class="fas fa-exchange-alt"></i></div>
+                    <div class="stat-value" id="stat-transactions">0</div>
+                    <div class="stat-label">Tổng giao dịch</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon" style="background:var(--accent-red-dim);color:var(--accent-red);"><i class="fas fa-shield-halved"></i></div>
+                    <div class="stat-value" id="stat-blocked">0</div>
+                    <div class="stat-label">Tấn công bị chặn</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon" style="background:var(--accent-green-dim);color:var(--accent-green);"><i class="fas fa-users"></i></div>
+                    <div class="stat-value" id="stat-users">0</div>
+                    <div class="stat-label">Người dùng đăng ký</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon" style="background:rgba(245,158,11,0.12);color:var(--accent-amber);"><i class="fas fa-wallet"></i></div>
+                    <div class="stat-value" id="stat-balance" style="font-size:18px;">—</div>
+                    <div class="stat-label">Số dư hệ thống</div>
+                </div>
+            </div>
+
+            <!-- Transaction Map -->
+            <div class="admin-card">
+                <div class="admin-card-title"><i class="fas fa-globe"></i> Bản đồ Giao dịch Real-time</div>
+                <div class="map-container"><canvas id="map-canvas"></canvas></div>
+            </div>
+
+            <!-- Waveform Heatmap -->
+            <div class="admin-card">
+                <div class="admin-card-title"><i class="fas fa-wave-square"></i> Waveform Heatmap — Liveness Detection</div>
+                <div class="heatmap-container">
+                    <canvas class="heatmap-canvas" id="heatmap-canvas"></canvas>
+                    <div class="heatmap-legend">
+                        <span><div class="legend-dot normal"></div> Normal Speech</span>
+                        <span><div class="legend-dot emphasis"></div> Emphasized (Trigger)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fraud Log Table -->
+            <div class="admin-card full-width">
+                <div class="admin-card-title"><i class="fas fa-skull-crossbones"></i> Lịch sử Anti-Fraud</div>
+                <div style="overflow-x:auto;">
+                    <table class="fraud-table" id="fraud-table">
+                        <thead>
+                            <tr>
+                                <th>Thời gian</th>
+                                <th>Loại</th>
+                                <th>Người dùng</th>
+                                <th>Chi tiết</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fraud-tbody">
+                            <tr><td colspan="5" style="text-align:center;color:var(--text-tertiary);padding:32px;">Chưa có sự kiện nào. Thử chạy Replay Attack Simulation trên Dashboard.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // ══════════════════════════════════════
+    //  ADMIN LOGIN
+    // ══════════════════════════════════════
+    document.getElementById('admin-login-btn').addEventListener('click', doLogin);
+    document.getElementById('admin-password').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+    function doLogin() {
+        const pw = document.getElementById('admin-password').value;
+        fetch('/api/admin/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: pw })
+        }).then(r => r.json()).then(d => {
+            if (d.status === 'success') {
+                document.getElementById('admin-login').style.display = 'none';
+                document.getElementById('admin-body').classList.add('active');
+                loadAdminData();
+                initMapCanvas();
+                initHeatmapCanvas();
+            } else {
+                document.getElementById('login-error').style.display = 'block';
+            }
+        });
+    }
+
+    // ══════════════════════════════════════
+    //  LOAD DATA
+    // ══════════════════════════════════════
+    function loadAdminData() {
+        // Stats
+        fetch('/api/admin/stats').then(r => r.json()).then(d => {
+            document.getElementById('stat-transactions').textContent = d.total_transactions;
+            document.getElementById('stat-blocked').textContent = d.blocked_attacks;
+            document.getElementById('stat-users').textContent = d.enrolled_users;
+            document.getElementById('stat-balance').textContent = '₫' + d.balance;
+        });
+
+        // Fraud log
+        fetch('/api/admin/fraud_log').then(r => r.json()).then(logs => {
+            const tbody = document.getElementById('fraud-tbody');
+            if (logs.length === 0) return;
+            tbody.innerHTML = '';
+            logs.forEach(l => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="font-family:var(--font-mono);font-size:12px;">${l.time}</td>
+                    <td>${l.type === 'liveness_fail' ? 'Liveness Fail' : l.type}</td>
+                    <td>${l.user || '—'}</td>
+                    <td style="font-size:12px;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${l.detail}</td>
+                    <td><span class="fraud-tag blocked">BLOCKED</span></td>`;
+                tbody.appendChild(tr);
+            });
+        });
+
+        // Auto-refresh every 5s
+        setTimeout(loadAdminData, 5000);
+    }
+
+    // ══════════════════════════════════════
+    //  TRANSACTION MAP (Animated dots)
+    // ══════════════════════════════════════
+    function initMapCanvas() {
+        const canvas = document.getElementById('map-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = canvas.clientWidth * 2;
+        canvas.height = canvas.clientHeight * 2;
+
+        // Vietnam-centered mock map
+        const cities = [
+            { name: 'Hà Nội', x: 0.52, y: 0.28 },
+            { name: 'TP.HCM', x: 0.50, y: 0.72 },
+            { name: 'Huế', x: 0.49, y: 0.48 },
+            { name: 'Đà Nẵng', x: 0.51, y: 0.52 },
+            { name: 'Hải Phòng', x: 0.56, y: 0.30 },
+            { name: 'Cần Thơ', x: 0.46, y: 0.78 },
+            { name: 'Nha Trang', x: 0.55, y: 0.62 },
+        ];
+
+        let pulses = [];
+
+        function addPulse() {
+            const city = cities[Math.floor(Math.random() * cities.length)];
+            pulses.push({
+                x: city.x * canvas.width, y: city.y * canvas.height,
+                r: 0, maxR: 30 + Math.random() * 20, alpha: 1, name: city.name
+            });
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Grid lines
+            ctx.strokeStyle = 'rgba(0,212,255,0.04)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < canvas.width; i += 40) {
+                ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, canvas.height); ctx.stroke();
+            }
+            for (let i = 0; i < canvas.height; i += 40) {
+                ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(canvas.width, i); ctx.stroke();
+            }
+
+            // Static city dots
+            cities.forEach(c => {
+                ctx.beginPath();
+                ctx.arc(c.x * canvas.width, c.y * canvas.height, 4, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0,212,255,0.5)';
+                ctx.fill();
+                ctx.font = '16px Inter';
+                ctx.fillStyle = 'rgba(0,212,255,0.3)';
+                ctx.fillText(c.name, c.x * canvas.width + 8, c.y * canvas.height + 4);
+            });
+
+            // Animated pulses
+            pulses = pulses.filter(p => p.alpha > 0);
+            pulses.forEach(p => {
+                p.r += 0.8; p.alpha = 1 - (p.r / p.maxR);
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(0,212,255,${p.alpha * 0.6})`;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(0,212,255,${p.alpha})`;
+                ctx.fill();
+            });
+
+            requestAnimationFrame(draw);
+        }
+
+        draw();
+        setInterval(addPulse, 1200);
+    }
+
+    // ══════════════════════════════════════
+    //  WAVEFORM HEATMAP (Emphasis Visualization)
+    // ══════════════════════════════════════
+    function initHeatmapCanvas() {
+        const canvas = document.getElementById('heatmap-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = canvas.clientWidth * 2;
+        canvas.height = canvas.clientHeight * 2;
+
+        const w = canvas.width, h = canvas.height;
+        const words = ['Tôi', 'xin', 'xác', 'thực', 'DANH', 'TÍNH'];
+        const segmentWidth = w / words.length;
+
+        // Generate fake waveform data
+        function drawHeatmap() {
+            ctx.clearRect(0, 0, w, h);
+
+            // Background
+            ctx.fillStyle = 'rgba(6,10,24,0.5)';
+            ctx.fillRect(0, 0, w, h);
+
+            // Center line
+            ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+
+            words.forEach((word, i) => {
+                const isEmphasis = word === word.toUpperCase() && word.length > 1;
+                const baseAmplitude = isEmphasis ? 0.75 : 0.2 + Math.random() * 0.15;
+                const xStart = i * segmentWidth;
+                const xEnd = xStart + segmentWidth;
+
+                // Draw waveform bars for this segment
+                const barCount = 40;
+                const barW = segmentWidth / barCount;
+
+                for (let b = 0; b < barCount; b++) {
+                    const x = xStart + b * barW;
+                    const noise = Math.sin(b * 0.5 + i * 3) * 0.15 + Math.random() * 0.1;
+                    const amp = Math.max(0.05, baseAmplitude + noise);
+                    const barH = amp * h * 0.8;
+
+                    if (isEmphasis) {
+                        // Red glow for emphasis
+                        const grad = ctx.createLinearGradient(0, h / 2 - barH / 2, 0, h / 2 + barH / 2);
+                        grad.addColorStop(0, 'rgba(239,68,68,0.9)');
+                        grad.addColorStop(0.5, 'rgba(239,68,68,1)');
+                        grad.addColorStop(1, 'rgba(239,68,68,0.9)');
+                        ctx.fillStyle = grad;
+
+                        // Glow effect
+                        ctx.shadowColor = 'rgba(239,68,68,0.6)';
+                        ctx.shadowBlur = 15;
+                    } else {
+                        const grad = ctx.createLinearGradient(0, h / 2 - barH / 2, 0, h / 2 + barH / 2);
+                        grad.addColorStop(0, 'rgba(0,212,255,0.5)');
+                        grad.addColorStop(0.5, 'rgba(0,212,255,0.7)');
+                        grad.addColorStop(1, 'rgba(0,212,255,0.5)');
+                        ctx.fillStyle = grad;
+                        ctx.shadowColor = 'transparent';
+                        ctx.shadowBlur = 0;
+                    }
+
+                    ctx.fillRect(x + 1, h / 2 - barH / 2, barW - 2, barH);
+                }
+
+                ctx.shadowColor = 'transparent';
+                ctx.shadowBlur = 0;
+
+                // Word label
+                ctx.font = `${isEmphasis ? 'bold 22px' : '18px'} Inter`;
+                ctx.fillStyle = isEmphasis ? 'rgba(239,68,68,1)' : 'rgba(0,212,255,0.6)';
+                ctx.textAlign = 'center';
+                ctx.fillText(word, xStart + segmentWidth / 2, h - 16);
+
+                // Separator
+                if (i > 0) {
+                    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+                    ctx.beginPath(); ctx.moveTo(xStart, 0); ctx.lineTo(xStart, h); ctx.stroke();
+                }
+            });
+        }
+
+        drawHeatmap();
+    }
+    </script>
+</body>
+</html>

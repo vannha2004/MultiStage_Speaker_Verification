@@ -1,0 +1,87 @@
+rules:
+  # ────────────────────────────────────────────────────────────
+  #  Lừa đảo mua hàng / sàn TMDT (154+140+81+81 entries)
+  # ────────────────────────────────────────────────────────────
+  - id: GA_SHOP_001_FAKE_ECOMMERCE_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: ecommerce_scam
+    severity: high
+    priority: 90
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(shopee|lazada|tiki|sendo|amazon|tiktok shop).{0,30}(tang qua|trung thuong|don hang|giai thuong|voucher|khuyen mai)'
+        - type: regex
+          field: content
+          pattern: '(?i)(don hang|giao hang|hoan tien).{0,30}(shopee|lazada|tiki|sendo).{0,30}(xac nhan|lien ket|click|nhan)'
+        - type: keyword_set
+          field: content
+          keywords: ['don hang quoc te', 'don hang tu nuoc ngoai', 'don hang cho xu ly', 'xac nhan don hang', 'link thanh toan']
+          min_match: 2
+    signals:
+      risk_score_delta: 30
+      labels: [ecommerce_scam, impersonation_brand, fake_order]
+      tags: [shopping_fraud, vi]
+    reason_template: 'Phat hien lua dao gia mao san thuong mai dien tu (Shopee/Lazada/Tiki) de chiem doat thong tin.'
+    examples:
+      - 'shopee tang qua tri gia 5 trieu, xac nhan don hang ngay'
+      - 'don hang quoc te cho xu ly, can nop phi van chuyen'
+
+  - id: GA_SHOP_002_FAKE_PRIZE_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: ecommerce_scam
+    severity: high
+    priority: 88
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(trung thuong|trung giai|ban la nguoi may man|chuc mung|xin chuc mung).{0,40}(nhan|click|lien ket|link|dang ky|xac nhan)'
+        - type: regex
+          field: content
+          pattern: '(?i)(giai thuong|phan thuong|qua tang).{0,30}(tri gia|len den|tuong duong).{0,20}\d+'
+        - type: keyword_set
+          field: content
+          keywords: ['trung thuong', 'nguoi may man', 'chuc mung', 'giai thuong lon', 'nhan giai', 'quay so', 'rut tham']
+          min_match: 2
+    signals:
+      risk_score_delta: 32
+      labels: [fake_prize, ecommerce_scam, fake_giveaway]
+      tags: [prize_scam, vi]
+    reason_template: 'Phat hien lua dao trung thuong / phan thuong gia de du do cung cap thong tin hoac dong phi.'
+    examples:
+      - 'chuc mung ban trung giai thuong tri gia 50 trieu'
+      - 'ban la nguoi may man nhan phan qua dac biet'
+
+  - id: GA_SHOP_003_FAKE_DELIVERY_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: ecommerce_scam
+    severity: high
+    priority: 86
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(shipper|nguoi giao|giao hang|buu pham).{0,30}(phi|tien|thanh toan|coc).{0,20}(truoc|ngay|de nhan)'
+        - type: keyword_set
+          field: content
+          keywords: ['giao hang that bai', 'gui hang khong thanh cong', 'phi van chuyen', 'phi giao hang', 'chuyen hoan', 'tra phi truoc']
+          min_match: 2
+    signals:
+      risk_score_delta: 28
+      labels: [fake_delivery, ecommerce_scam, advance_fee_reward]
+      tags: [delivery_fraud, vi]
+    reason_template: 'Phat hien lua dao gia mao giao hang / buu pham yeu cau dong phi de nhan hang.'
+    examples:
+      - 'buu pham khong giao duoc, dong phi 200k de nhan'
+      - 'shipper yeu cau thanh toan truoc phi van chuyen'

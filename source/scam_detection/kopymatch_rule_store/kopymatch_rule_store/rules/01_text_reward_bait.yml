@@ -1,0 +1,74 @@
+rules:
+  - id: GA_TEXT_001_SEND_X_GET_Y_EN
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: reward_bait
+    severity: high
+    priority: 95
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)send\s+\$?\d+(?:\.\d+)?\s*(btc|eth|usdt|bnb)?\s*(and|to)\s*(get|receive)\s+\$?\d+(?:\.\d+)?'
+        - type: regex
+          field: content
+          pattern: '(?i)send\s+(\d+|one|two)\s*(eth|btc|usdt|bnb).{0,30}(receive|get).{0,20}(double|2x|bonus)'
+    signals:
+      risk_score_delta: 40
+      labels: [send_x_get_y, fake_giveaway, fake_airdrop]
+      tags: [reward_bait, direct_exchange]
+    reason_template: 'Detected send-X-get-Y reward bait pattern.'
+    examples:
+      - 'Send 1 ETH and receive 2 ETH instantly.'
+      - 'Deposit 100 USDT to get 200 USDT bonus.'
+
+  - id: GA_TEXT_002_SEND_X_GET_Y_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: reward_bait
+    severity: high
+    priority: 95
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)gui\s+\d+(?:[\.,]\d+)?\s*(usdt|eth|btc|bnb)?.{0,20}nhan\s+\d+(?:[\.,]\d+)?'
+        - type: regex
+          field: content
+          pattern: '(?i)gui\s+(coin|tien).{0,25}nhan\s+gap\s*doi'
+    signals:
+      risk_score_delta: 40
+      labels: [send_x_get_y, fake_giveaway, fake_airdrop]
+      tags: [reward_bait, vi]
+    reason_template: 'Detected Vietnamese send-X-get-Y giveaway pattern.'
+    examples:
+      - 'gui 100 USDT nhan 200 USDT'
+      - 'gui coin ngay de nhan gap doi'
+
+  - id: GA_TEXT_003_FREE_CLAIM_REWARD_BAIT
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: reward_bait
+    severity: medium
+    priority: 80
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: keyword_set
+          field: content
+          keywords: ['mega giveaway', 'exclusive airdrop', 'claim reward now', 'limited giveaway']
+          min_match: 2
+        - type: keyword_set
+          field: content
+          keywords: ['airdrop mien phi', 'qua tang doc quyen', 'nhan thuong ngay', 'su kien gioi han']
+          min_match: 2
+    signals:
+      risk_score_delta: 18
+      labels: [fake_airdrop, fake_giveaway]
+      tags: [reward_marketing]
+    reason_template: 'Detected aggressive reward promotion language consistent with giveaway bait.'

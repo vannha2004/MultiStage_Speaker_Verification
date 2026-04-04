@@ -1,0 +1,61 @@
+rules:
+  # ────────────────────────────────────────────────────────────
+  #  Lừa đảo chuyển tiền (162 entries - highest topic)
+  # ────────────────────────────────────────────────────────────
+  - id: GA_TRANSFER_001_URGENCY_TRANSFER_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: money_transfer_scam
+    severity: critical
+    priority: 96
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(chuyen|gui|nap).{0,15}(tien|khoan|ngay).{0,30}(so tai khoan|stk|so the).{0,30}\d{6,}'
+        - type: regex
+          field: content
+          pattern: '(?i)(chuyen khoan|gui tien).{0,30}(ngay|gap|khan cap|truoc).{0,20}(gio|phut|ngay)'
+        - type: keyword_set
+          field: content
+          keywords: ['chuyen khoan ngay', 'gui tien gap', 'so tai khoan', 'chuyen truoc', 'dat coc', 'phi xu ly', 'phi giao dich']
+          min_match: 2
+    signals:
+      risk_score_delta: 40
+      labels: [money_transfer_scam, urgency_pressure, advance_fee_reward]
+      tags: [transfer_fraud, vi]
+    reason_template: 'Phat hien yeu cau chuyen tien gap co dau hieu lua dao (de nghi chuyen khoan voi so tai khoan ca nhan).'
+    examples:
+      - 'chuyen khoan ngay vao so tai khoan 1234567890'
+      - 'gui tien gap truoc 12 gio hom nay'
+
+  - id: GA_TRANSFER_002_DEPOSIT_FEE_SCAM_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: money_transfer_scam
+    severity: high
+    priority: 92
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(dat coc|phi|le phi|tien coc).{0,30}(de|truoc khi|moi).{0,30}(nhan hang|giao hang|xu ly|mo khoa|hoan tien|kich hoat)'
+        - type: regex
+          field: content
+          pattern: '(?i)(nop|dong|thanh toan).{0,20}(phi|le phi|tien coc).{0,20}(xu ly|giao dich|bao hiem|van chuyen|hai quan)'
+        - type: keyword_set
+          field: content
+          keywords: ['dat coc', 'phi xu ly', 'phi van chuyen', 'phi hai quan', 'tien coc', 'phi bao hiem', 'phi kich hoat', 'phi dich vu']
+          min_match: 2
+    signals:
+      risk_score_delta: 35
+      labels: [advance_fee_reward, deposit_scam, money_transfer_scam]
+      tags: [advance_fee, vi]
+    reason_template: 'Phat hien yeu cau dong phi / dat coc truoc - dau hieu lua dao ung truoc phi.'
+    examples:
+      - 'dong phi xu ly de nhan hang tu nuoc ngoai'
+      - 'dat coc 500k truoc khi giao hang'

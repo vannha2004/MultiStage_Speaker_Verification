@@ -1,0 +1,84 @@
+rules:
+  # ────────────────────────────────────────────────────────────
+  #  Lừa đảo PCCC / hải quan / bảo hiểm (148+81+99 entries)
+  # ────────────────────────────────────────────────────────────
+  - id: GA_FIRE_001_PCCC_SCAM_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: regulatory_scam
+    severity: high
+    priority: 88
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(phong chay|pccc|chua chay|kiem tra pccc|binh chua chay).{0,30}(vi pham|bat buoc|quy dinh|xu phat|dong phi|nop tien)'
+        - type: keyword_set
+          field: content
+          keywords: ['phong chay chua chay', 'pccc', 'binh chua chay', 'kiem tra pccc', 'vi pham pccc', 'mua binh chua chay']
+          min_match: 2
+    signals:
+      risk_score_delta: 30
+      labels: [regulatory_scam, government_impersonation, fire_safety_scam]
+      tags: [pccc_fraud, vi]
+    reason_template: 'Phat hien lua dao loi dung quy dinh PCCC de ep mua thiet bi / dong phi gia.'
+    examples:
+      - 'kiem tra pccc phat hien vi pham, yeu cau mua binh chua chay'
+      - 'xu phat vi pham pccc, dong phi ngay de tranh bi phat nang'
+
+  - id: GA_CUSTOMS_001_CUSTOMS_FEE_SCAM_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: customs_scam
+    severity: high
+    priority: 88
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(hai quan|buu pham quoc te|kien hang|hang gui tu nuoc ngoai|buu kien).{0,30}(phi|le phi|thue|tam giu|nop tien|dong tien)'
+        - type: regex
+          field: content
+          pattern: '(?i)(phi hai quan|thue nhap khau|phi thong quan|phi luu kho).{0,30}(dong|nop|chuyen khoan|thanh toan)'
+        - type: keyword_set
+          field: content
+          keywords: ['phi hai quan', 'thue nhap khau', 'buu pham quoc te', 'phi thong quan', 'hang bi tam giu', 'phi luu kho']
+          min_match: 2
+    signals:
+      risk_score_delta: 32
+      labels: [customs_scam, advance_fee_reward, government_impersonation]
+      tags: [customs_fraud, vi]
+    reason_template: 'Phat hien lua dao yeu cau nop phi hai quan / thong quan de nhan hang tu nuoc ngoai.'
+    examples:
+      - 'buu pham quoc te bi hai quan tam giu, nop phi de nhan'
+      - 'dong phi thong quan 5 trieu de nhan kien hang'
+
+  - id: GA_INSURE_001_FAKE_INSURANCE_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: insurance_scam
+    severity: high
+    priority: 86
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(bao hiem|hop dong bao hiem|phi bao hiem).{0,30}(het han|gia han|dong phi|cap nhat|xac nhan).{0,30}(ngay|gap|link|chuyen khoan)'
+        - type: keyword_set
+          field: content
+          keywords: ['dong tien bao hiem', 'phi bao hiem', 'hop dong bao hiem', 'gia han bao hiem', 'phi an sinh xa hoi', 'dong phi bhxh']
+          min_match: 2
+    signals:
+      risk_score_delta: 28
+      labels: [insurance_scam, advance_fee_reward, government_impersonation]
+      tags: [insurance_fraud, vi]
+    reason_template: 'Phat hien lua dao yeu cau dong phi bao hiem / an sinh xa hoi gia.'
+    examples:
+      - 'hop dong bao hiem het han, can gia han ngay de tranh mat quyen loi'
+      - 'dong phi bhxh qua tai khoan ca nhan'

@@ -1,0 +1,113 @@
+rules:
+  # ────────────────────────────────────────────────────────────
+  #  Lừa đảo mạng xã hội / từ thiện / tống tiền (149+120+122+118 entries)
+  # ────────────────────────────────────────────────────────────
+  - id: GA_SOCIAL_001_FAKE_RELATIVE_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: social_engineering
+    severity: critical
+    priority: 94
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(con|chau|em|anh|chi|me|ba|bo).{0,15}(bi|dang|gap|can).{0,20}(nan|benh|tai nan|cap cuu|bat|giam).{0,30}(chuyen|gui|tien|khoan)'
+        - type: regex
+          field: content
+          pattern: '(?i)(nguoi than|gia dinh|nguoi nha|con gai|con trai).{0,20}(bi bat|bi giam|bi tai nan|cap cuu|nam vien).{0,30}(chuyen tien|gui tien|dong tien)'
+        - type: keyword_set
+          field: content
+          keywords: ['con bi bat', 'nguoi than bi nan', 'cap cuu', 'bi tai nan', 'gui tien gap', 'can tien gap', 'chuyen tien cuu']
+          min_match: 2
+    signals:
+      risk_score_delta: 38
+      labels: [fake_relative, social_engineering, emotional_manipulation]
+      tags: [impersonation, vi]
+    reason_template: 'Phat hien lua dao mao danh nguoi than (con bi bat, gap nan) de yeu cau chuyen tien gap.'
+    examples:
+      - 'con cua chi bi tai nan cap cuu, chuyen tien gap'
+      - 'chau bi bat, can gui tien de xu ly'
+
+  - id: GA_SOCIAL_002_FAKE_CHARITY_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: charity_scam
+    severity: high
+    priority: 85
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(tu thien|quyen gop|ung ho|giup do).{0,30}(tre em|nguoi ngheo|nan nhan|lu lut|dong dat|benh nhi).{0,30}(chuyen khoan|gui tien|so tai khoan)'
+        - type: keyword_set
+          field: content
+          keywords: ['quyen gop tu thien', 'ung ho nan nhan', 'giup do tre em', 'quy tu thien', 'chuyen khoan ung ho']
+          min_match: 2
+    signals:
+      risk_score_delta: 25
+      labels: [fake_charity, emotional_manipulation, social_engineering]
+      tags: [charity_fraud, vi]
+    reason_template: 'Phat hien lua dao loi dung tu thien / quyen gop de chiem doat tien.'
+    examples:
+      - 'quyen gop tu thien giup nguoi ngheo, chuyen vao stk...'
+      - 'ung ho nan nhan lu lut vao tai khoan ca nhan'
+
+  - id: GA_SOCIAL_003_SEXTORTION_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: extortion
+    severity: critical
+    priority: 96
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(phat tan|tung|gui|dang|lan truyen).{0,20}(anh|hinh anh|video|clip|anh nong|anh nhay cam).{0,30}(chuyen tien|gui tien|tra tien|dong tien)'
+        - type: regex
+          field: content
+          pattern: '(?i)(de doa|tong tien|khong tra|khong chuyen).{0,20}(tung|phat tan|gui cho|dang len|mang xa hoi)'
+        - type: keyword_set
+          field: content
+          keywords: ['phat tan hinh anh', 'tong tien', 'anh nhay cam', 'de doa', 'video rieng tu', 'tung clip', 'dang len mang']
+          min_match: 2
+    signals:
+      risk_score_delta: 42
+      labels: [sextortion, extortion, blackmail]
+      tags: [extortion, vi]
+    reason_template: 'Phat hien lua dao tong tien / de doa phat tan hinh anh nhay cam (sextortion).'
+    examples:
+      - 'khong chuyen tien thi tung anh nhay cam len mang xa hoi'
+      - 'de doa phat tan video rieng tu neu khong tra 10 trieu'
+
+  - id: GA_SOCIAL_004_FAKE_DOCTOR_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: medical_scam
+    severity: high
+    priority: 86
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(bac si|phong kham|benh vien|co so y te|thuoc|dieu tri).{0,30}(gia|mien phi|online|tai nha).{0,30}(dat lich|dang ky|chuyen khoan|lien he)'
+        - type: keyword_set
+          field: content
+          keywords: ['bac si gia', 'thuoc gia', 'kham mien phi', 'dieu tri tai nha', 'dat lich kham online', 'phong kham uy tin']
+          min_match: 2
+    signals:
+      risk_score_delta: 28
+      labels: [fake_doctor, medical_scam, impersonation]
+      tags: [medical_fraud, vi]
+    reason_template: 'Phat hien lua dao mao danh bac si / co so y te de ban thuoc gia hoac chiem doat tien.'
+    examples:
+      - 'bac si gia kham mien phi tai nha'
+      - 'phong kham online dat lich dieu tri, chuyen khoan truoc'

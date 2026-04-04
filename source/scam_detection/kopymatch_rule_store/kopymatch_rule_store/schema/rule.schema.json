@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kopymatch.local/schemas/rule.schema.json",
+  "title": "Kopymatch Scam Rule",
+  "type": "object",
+  "required": [
+    "id",
+    "version",
+    "status",
+    "module",
+    "category",
+    "severity",
+    "priority",
+    "applies_to",
+    "conditions",
+    "signals",
+    "reason_template"
+  ],
+  "properties": {
+    "id": {"type": "string"},
+    "version": {"type": "integer", "minimum": 1},
+    "status": {"enum": ["active", "disabled", "shadow"]},
+    "module": {"type": "string"},
+    "category": {"type": "string"},
+    "severity": {"enum": ["low", "medium", "high", "critical"]},
+    "priority": {"type": "integer", "minimum": 1, "maximum": 100},
+    "applies_to": {
+      "type": "array",
+      "items": {"enum": ["text", "ocr_text", "url", "domain", "handle", "wallet", "metadata"]},
+      "minItems": 1
+    },
+    "conditions": {
+      "type": "object",
+      "properties": {
+        "all": {"type": "array", "items": {"type": "object"}},
+        "any": {"type": "array", "items": {"type": "object"}},
+        "none": {"type": "array", "items": {"type": "object"}}
+      },
+      "additionalProperties": false
+    },
+    "signals": {
+      "type": "object",
+      "required": ["risk_score_delta", "labels"],
+      "properties": {
+        "risk_score_delta": {"type": "integer", "minimum": -100, "maximum": 100},
+        "labels": {
+          "type": "array",
+          "items": {"type": "string"},
+          "minItems": 1
+        },
+        "tags": {
+          "type": "array",
+          "items": {"type": "string"}
+        }
+      }
+    },
+    "reason_template": {"type": "string"},
+    "examples": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "notes": {"type": "string"}
+  },
+  "additionalProperties": true
+}

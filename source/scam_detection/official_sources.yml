@@ -1,0 +1,12 @@
+domains:
+  - kopymatch.com
+  - kopymatch.io
+  - example.org
+
+handles:
+  - '@kopymatch_official'
+  - '@km_support'
+  - '@km_admin'
+
+accounts:
+  - 0x1234abcd5678ef90abcdef1234567890abcdef12

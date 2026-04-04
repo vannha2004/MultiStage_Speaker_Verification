@@ -1,0 +1,81 @@
+rules:
+  - id: GA_ROMANCE_001_TRUST_BUILD_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: romance_scam
+    severity: high
+    priority: 85
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: keyword_set
+          field: content
+          keywords: ['ban gai', 'ban trai', 'yeu em', 'yeu anh', 'tinh yeu', 'hon nhan', 'cuoi nhau', 'song chung']
+          min_match: 2
+        - type: regex
+          field: content
+          pattern: '(?i)(tim.{0,15}(ban doi|ban tinh|hop dong hon nhan|cuoi hoi)).{0,50}(forex|crypto|dau tu|tien)'
+        - type: regex
+          field: content
+          pattern: '(?i)(nguoi.{0,10}(yeu|than|ban).{0,20}(chi|huong dan|gioi thieu).{0,30}(dau tu|san giao dich|kiem tien))'
+    signals:
+      risk_score_delta: 30
+      labels: [romance_scam, trust_building, pig_butchering]
+      tags: [social_engineering, vi]
+    reason_template: 'Phat hien dau hieu lua dao tinh cam (romance scam / pig butchering) ket hop du do dau tu.'
+    examples:
+      - 'ban trai oi, em gioi thieu anh mot san forex tot lam'
+      - 'tim ban doi kiem tien cung nhau bang crypto'
+
+  - id: GA_ROMANCE_002_PIG_BUTCHERING_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: romance_scam
+    severity: critical
+    priority: 95
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(quen.{0,20}mang xa hoi|gap nhau.{0,20}online|ket ban.{0,20}zalo|nhan tin.{0,20}telegram).{0,80}(dau tu|kiem tien|forex|crypto)'
+        - type: keyword_set
+          field: content
+          keywords: ['chia se kinh nghiem', 'giup kiem tien', 'dau tu cung', 'huong dan giao dich', 'them voi nhom']
+          min_match: 3
+    signals:
+      risk_score_delta: 40
+      labels: [pig_butchering, romance_scam, social_engineering]
+      tags: [romance, investment_fraud, vi]
+    reason_template: 'Phat hien kich ban lua dao Pig Butchering: xay dung quan he tinh cam online de du do dau tu.'
+    examples:
+      - 'gap nhau tren zalo, du do dau tu forex chung'
+      - 'them vao nhom vip de huong dan giao dich kiem tien'
+
+  - id: GA_ROMANCE_003_FAKE_EXPERT_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: romance_scam
+    severity: high
+    priority: 82
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: keyword_set
+          field: content
+          keywords: ['chuyen gia tai chinh', 'trader chuyen nghiep', 'nha phan tich', 'quan ly quy', 'fund manager']
+          min_match: 1
+        - type: regex
+          field: content
+          pattern: '(?i)(chuyen gia|expert|master trader).{0,30}(mien phi|free|khong phi|chi phi thap).{0,30}(huong dan|day|chi|chia se)'
+    signals:
+      risk_score_delta: 25
+      labels: [fake_expert, romance_scam, social_engineering]
+      tags: [fake_identity, vi]
+    reason_template: 'Phat hien gia mao chuyen gia tai chinh de du do nap tien dau tu.'
+    examples:
+      - 'toi la chuyen gia tai chinh, mien phi huong dan dau tu'
+      - 'master trader 10 nam kinh nghiem chi cach kiem tien'

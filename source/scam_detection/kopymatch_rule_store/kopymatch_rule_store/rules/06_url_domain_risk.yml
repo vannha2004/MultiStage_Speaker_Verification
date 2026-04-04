@@ -1,0 +1,69 @@
+rules:
+  - id: GA_URL_001_PUNYCODE_OR_HOMOGLYPH
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: url_risk
+    severity: high
+    priority: 90
+    applies_to: [url, domain]
+    conditions:
+      any:
+        - type: regex
+          field: domain
+          pattern: '(?i)^xn--'
+        - type: metadata_flag
+          field: homoglyph_suspected
+          equals: true
+    signals:
+      risk_score_delta: 28
+      labels: [suspicious_domain, suspicious_url_structure]
+      tags: [punycode, homoglyph]
+    reason_template: 'Detected punycode or homoglyph-like domain pattern.'
+
+  - id: GA_URL_002_SHORTENER_IN_REWARD_FLOW
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: url_risk
+    severity: high
+    priority: 86
+    applies_to: [url, text, ocr_text]
+    conditions:
+      all:
+        - type: metadata_flag
+          field: is_shortener
+          equals: true
+        - type: any_of
+          rules:
+            - type: has_label
+              value: fake_airdrop
+            - type: has_label
+              value: fake_giveaway
+    signals:
+      risk_score_delta: 20
+      labels: [suspicious_url_structure]
+      tags: [shortener]
+    reason_template: 'URL shortener used in a reward/giveaway context.'
+
+  - id: GA_URL_003_SUSPICIOUS_TLD_OR_SUBDOMAIN
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: url_risk
+    severity: medium
+    priority: 76
+    applies_to: [domain]
+    conditions:
+      any:
+        - type: metadata_flag
+          field: suspicious_tld
+          equals: true
+        - type: metadata_flag
+          field: suspicious_subdomain_pattern
+          equals: true
+    signals:
+      risk_score_delta: 16
+      labels: [suspicious_domain, suspicious_url_structure]
+      tags: [tld_risk, subdomain_abuse]
+    reason_template: 'Domain structure appears suspicious for an official campaign.'

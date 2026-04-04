@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoiceGuard — Công nghệ Bảo mật Tương lai</title>
+    <meta name="description"
+        content="VoiceGuard Smart Banking - Hệ thống xác thực giọng nói đa tầng cho ngân hàng điện tử thế hệ mới.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        /* ═══ LANDING PAGE SPECIFICS ═══ */
+        .landing-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 48px;
+            height: 72px;
+            background: rgba(6, 10, 24, 0.6);
+            backdrop-filter: blur(20px);
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 100;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .landing-nav .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .landing-nav-links {
+            display: flex;
+            gap: 32px;
+        }
+
+        .landing-nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: color 0.2s;
+            position: relative;
+        }
+
+        .landing-nav-links a:hover {
+            color: var(--text-primary);
+        }
+
+        .landing-nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--accent-cyan);
+            transition: width 0.3s;
+        }
+
+        .landing-nav-links a:hover::after {
+            width: 100%;
+        }
+
+        .landing-nav-cta {
+            padding: 10px 24px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+            color: #fff;
+            border: none;
+            cursor: pointer;
+            text-decoration: none;
+            transition: box-shadow 0.3s, transform 0.2s;
+        }
+
+        .landing-nav-cta:hover {
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.4);
+            transform: translateY(-1px);
+        }
+
+        /* Hero */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 120px 32px 80px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-bg-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            pointer-events: none;
+        }
+
+        .hero-bg-orb.o1 {
+            width: 600px;
+            height: 600px;
+            top: -15%;
+            left: -10%;
+            background: rgba(0, 212, 255, 0.08);
+        }
+
+        .hero-bg-orb.o2 {
+            width: 500px;
+            height: 500px;
+            bottom: -10%;
+            right: -5%;
+            background: rgba(139, 92, 246, 0.06);
+        }
+
+        .hero-bg-orb.o3 {
+            width: 300px;
+            height: 300px;
+            top: 40%;
+            left: 50%;
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            max-width: 800px;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            background: var(--accent-cyan-dim);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            margin-bottom: 24px;
+        }
+
+        .hero-badge i {
+            font-size: 10px;
+        }
+
+        .hero h1 {
+            font-size: clamp(36px, 5vw, 64px);
+            font-weight: 900;
+            line-height: 1.1;
+            margin-bottom: 24px;
+            background: linear-gradient(135deg, #fff 0%, var(--accent-cyan) 50%, var(--accent-blue) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero p {
+            font-size: 18px;
+            color: var(--text-secondary);
+            line-height: 1.7;
+            max-width: 600px;
+            margin: 0 auto 40px;
+        }
+
+        .hero-actions {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-primary {
+            padding: 14px 36px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+            color: #fff;
+            border: none;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            transition: box-shadow 0.3s, transform 0.2s;
+            box-shadow: 0 4px 20px rgba(0, 212, 255, 0.3);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 8px 40px rgba(0, 212, 255, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .btn-outline {
+            padding: 14px 36px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            background: transparent;
+            color: var(--text-primary);
+            border: 1px solid var(--border-subtle);
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s;
+        }
+
+        .btn-outline:hover {
+            border-color: var(--border-glow);
+            background: var(--bg-card);
+        }
+
+        /* Features */
+        .features-section {
+            padding: 80px 48px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .features-section .section-header {
+            text-align: center;
+            margin-bottom: 64px;
+        }
+
+        .features-section .section-header h2 {
+            font-size: 32px;
+            font-weight: 800;
+            margin-bottom: 12px;
+        }
+
+        .features-section .section-header p {
+            font-size: 15px;
+            color: var(--text-secondary);
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+        }
+
+        .feature-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 32px;
+            transition: all 0.4s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature-card:hover {
+            border-color: var(--border-glow);
+            transform: translateY(-6px);
+            box-shadow: var(--shadow-glow-cyan);
+        }
+
+        .feature-card .f-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            margin-bottom: 20px;
+        }
+
+        .f-icon.cyan {
+            background: var(--accent-cyan-dim);
+            color: var(--accent-cyan);
+        }
+
+        .f-icon.blue {
+            background: rgba(59, 130, 246, 0.12);
+            color: var(--accent-blue);
+        }
+
+        .f-icon.purple {
+            background: rgba(139, 92, 246, 0.12);
+            color: var(--accent-purple);
+        }
+
+        .f-icon.green {
+            background: var(--accent-green-dim);
+            color: var(--accent-green);
+        }
+
+        .f-icon.amber {
+            background: rgba(245, 158, 11, 0.12);
+            color: var(--accent-amber);
+        }
+
+        .f-icon.red {
+            background: var(--accent-red-dim);
+            color: var(--accent-red);
+        }
+
+        .feature-card h3 {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .feature-card p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        /* Tiers Section */
+        .tiers-section {
+            padding: 80px 48px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .tiers-visual {
+            display: flex;
+            align-items: stretch;
+            gap: 24px;
+            margin-top: 48px;
+        }
+
+        .tier-showcase {
+            flex: 1;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-xl);
+            padding: 32px;
+            text-align: center;
+            transition: all 0.4s;
+            position: relative;
+        }
+
+        .tier-showcase:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .tier-showcase.featured {
+            border-color: var(--accent-cyan);
+            box-shadow: var(--shadow-glow-cyan);
+            background: linear-gradient(160deg, var(--bg-card), #0e1638);
+        }
+
+        .tier-num {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 800;
+            margin: 0 auto 16px;
+        }
+
+        .tier-num.t1 {
+            background: var(--accent-green-dim);
+            color: var(--accent-green);
+        }
+
+        .tier-num.t2 {
+            background: rgba(245, 158, 11, 0.12);
+            color: var(--accent-amber);
+        }
+
+        .tier-num.t3 {
+            background: var(--accent-red-dim);
+            color: var(--accent-red);
+        }
+
+        .tier-showcase h3 {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .tier-showcase p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 16px;
+        }
+
+        .tier-tags {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .tier-tag {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 4px;
+            background: rgba(0, 212, 255, 0.08);
+            border: 1px solid rgba(0, 212, 255, 0.15);
+            color: var(--accent-cyan);
+        }
+
+        /* Footer */
+        .landing-footer {
+            border-top: 1px solid var(--border-subtle);
+            padding: 48px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 40px;
+            margin-bottom: 40px;
+        }
+
+        .footer-brand p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-top: 12px;
+        }
+
+        .footer-col h4 {
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 16px;
+            color: var(--text-primary);
+        }
+
+        .footer-col a {
+            display: block;
+            font-size: 13px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            margin-bottom: 10px;
+            transition: color 0.2s;
+        }
+
+        .footer-col a:hover {
+            color: var(--accent-cyan);
+        }
+
+        .footer-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 24px;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .footer-bottom p {
+            font-size: 12px;
+            color: var(--text-tertiary);
+        }
+
+        .footer-social {
+            display: flex;
+            gap: 12px;
+        }
+
+        .footer-social a {
+            color: var(--text-tertiary);
+            font-size: 16px;
+            transition: color 0.2s;
+        }
+
+        .footer-social a:hover {
+            color: var(--accent-cyan);
+        }
+
+        @media (max-width: 900px) {
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .tiers-visual {
+                flex-direction: column;
+            }
+
+            .footer-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .landing-nav-links {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- NAV -->
+    <nav class="landing-nav">
+        <div class="nav-brand">
+            <a href="/"><img src="{{ url_for('static', filename='images/SICT-Logo.svg') }}" alt="SICT"
+                    style="height:36px;">
+            </a>
+            <div class="brand-text">
+                <span class="brand-name">VoiceGuard</span>
+                <span class="brand-tag">SICT</span>
+            </div>
+        </div>
+        <div class="landing-nav-links">
+            <a href="#features">Công nghệ</a>
+            <a href="#tiers">Bảo mật Đa tầng</a>
+            <a href="#about">Giới thiệu</a>
+            <a href="/chatbot">AI Assistant</a>
+        </div>
+        <a href="/dashboard" class="landing-nav-cta"><i class="fas fa-rocket"></i> Try Demo</a>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero">
+        <div class="hero-bg-orb o1"></div>
+        <div class="hero-bg-orb o2"></div>
+        <div class="hero-bg-orb o3"></div>
+        <div class="hero-content">
+            <div class="hero-badge"><i class="fas fa-microphone-lines"></i> AI-Powered Voice Authentication</div>
+            <h1>Bảo mật Giọng nói<br>Thế hệ Mới</h1>
+            <p>VoiceGuard sử dụng trí tuệ nhân tạo đa tầng để xác thực danh tính qua giọng nói — loại bỏ mật khẩu, chống
+                tấn công phát lại, và mang đến trải nghiệm ngân hàng "chỉ cần nói".</p>
+            <div class="hero-actions">
+                <a href="/dashboard" class="btn-primary"><i class="fas fa-play"></i> Trải nghiệm Demo</a>
+                <a href="#tiers" class="btn-outline"><i class="fas fa-shield-halved"></i> Tìm hiểu thêm</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="features-section" id="features">
+        <div class="section-header">
+            <h2>Công nghệ Lõi</h2>
+            <p>Nền tảng AI tiên tiến nhất tích hợp vào một trải nghiệm liền mạch</p>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="f-icon cyan"><i class="fas fa-fingerprint"></i></div>
+                <h3>Voice Biometric</h3>
+                <p>SimAM-ResNet34 trích xuất đặc trưng giọng nói tạo ra Voice Print duy nhất cho từng cá nhân, được tối
+                    ưu bằng ONNX Runtime.</p>
+            </div>
+            <div class="feature-card">
+                <div class="f-icon blue"><i class="fas fa-file-alt"></i></div>
+                <h3>Speech-to-Text</h3>
+                <p>Zipformer STT chuyển đổi giọng nói thành văn bản với độ chính xác cao, xác minh nội dung mệnh lệnh
+                    giao dịch.</p>
+            </div>
+            <div class="feature-card">
+                <div class="f-icon purple"><i class="fas fa-heart-pulse"></i></div>
+                <h3>Liveness Detection</h3>
+                <p>Phát hiện sự sống qua phân tích Peak RMS/dB, yêu cầu người dùng nhấn mạnh từ khóa để chống Replay
+                    Attack.</p>
+            </div>
+            <div class="feature-card">
+                <div class="f-icon green"><i class="fas fa-robot"></i></div>
+                <h3>AI Assistant</h3>
+                <p>Trợ lý ảo Gemini 2.5 Flash hỗ trợ khách hàng giải đáp thông tin, tư vấn tài chính và điều hướng bằng
+                    giọng nói.</p>
+            </div>
+            <div class="feature-card">
+                <div class="f-icon amber"><i class="fas fa-chart-line"></i></div>
+                <h3>Risk-Based Auth</h3>
+                <p>Hệ thống tự động điều chỉnh mức độ bảo mật theo cấp độ rủi ro của từng giao dịch — nhanh cho thao tác
+                    đơn giản, chặt chẽ cho giao dịch lớn.</p>
+            </div>
+            <div class="feature-card">
+                <div class="f-icon red"><i class="fas fa-user-shield"></i></div>
+                <h3>Anti-Fraud Console</h3>
+                <p>Bảng điều khiển an ninh thời gian thực với Waveform Heatmap, thống kê gian lận, và giám sát cuộc tấn
+                    công đã bị chặn.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- TIERS -->
+    <section class="tiers-section" id="tiers">
+        <div class="section-header" style="text-align:center; margin-bottom:0;">
+            <h2>Bảo mật Đa tầng Thông minh</h2>
+            <p style="color:var(--text-secondary); max-width:550px; margin:12px auto 0; font-size:15px;">Hệ thống tự
+                động kích hoạt các lớp bảo vệ dựa trên mức độ rủi ro</p>
+        </div>
+        <div class="tiers-visual">
+            <div class="tier-showcase">
+                <div class="tier-num t1">1</div>
+                <h3>Rủi ro Thấp</h3>
+                <p>Xem số dư, lịch sử giao dịch. Chỉ cần xác nhận đúng giọng nói chủ tài khoản.</p>
+                <div class="tier-tags"><span class="tier-tag"><i class="fas fa-fingerprint"></i> Voice Print</span>
+                </div>
+            </div>
+            <div class="tier-showcase featured">
+                <div class="tier-num t2">2</div>
+                <h3>Rủi ro Trung bình</h3>
+                <p>Chuyển tiền dưới hạn mức. Kiểm tra giọng nói + đối chiếu nội dung câu lệnh.</p>
+                <div class="tier-tags">
+                    <span class="tier-tag"><i class="fas fa-fingerprint"></i> Voice</span>
+                    <span class="tier-tag"><i class="fas fa-file-alt"></i> STT</span>
+                </div>
+            </div>
+            <div class="tier-showcase">
+                <div class="tier-num t3">3</div>
+                <h3>Rủi ro Cao</h3>
+                <p>Giao dịch lớn hoặc thay đổi bảo mật. Toàn bộ hệ thống + phát hiện sự sống.</p>
+                <div class="tier-tags">
+                    <span class="tier-tag"><i class="fas fa-fingerprint"></i> Voice</span>
+                    <span class="tier-tag"><i class="fas fa-file-alt"></i> STT</span>
+                    <span class="tier-tag"><i class="fas fa-heart-pulse"></i> Liveness</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="landing-footer" id="about">
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <img src="{{ url_for('static', filename='images/SICT-Logo.svg') }}" alt="SICT" style="height:28px;">
+                    <span class="brand-name" style="font-size:16px;">VoiceGuard</span>
+                </div>
+                <p style="margin-top:8px;font-size:12px;color:var(--text-tertiary);">SICT — School Of Information &
+                    Communications Technology</p>
+                <p>Hệ thống xác thực giọng nói đa tầng ứng dụng AI cho ngân hàng điện tử thế hệ mới. Sản phẩm Demo tại
+                    DoAnTotNghiep2026 — HaUI.</p>
+            </div>
+            <div class="footer-col">
+                <h4>Sản phẩm</h4>
+                <a href="/dashboard">Dashboard</a>
+                <a href="/chatbot">AI Assistant</a>
+                <a href="/admin">Admin Console</a>
+            </div>
+            <div class="footer-col">
+                <h4>Tài nguyên</h4>
+                <a href="#">Tài liệu API</a>
+                <a href="#">Kiến trúc hệ thống</a>
+                <a href="#">Báo cáo bảo mật</a>
+            </div>
+            <div class="footer-col">
+                <h4>Liên hệ</h4>
+                <a href="#"><i class="fas fa-phone" style="margin-right:6px;"></i> 038-9350-809</a>
+                <a href="#"><i class="fas fa-envelope" style="margin-right:6px;"></i> nhatv20@gmail.com</a>
+                <a href="#"><i class="fas fa-map-marker-alt" style="margin-right:6px;"></i> Phường Tây Tựu, Hà Nội</a>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>© 2026 Do An Tot Nghiep SICT — Hanoi University of Industry.</p>
+            <div class="footer-social">
+                <a href="https://github.com/vannha2004/MultiStage_Speaker_Verification.git"><i
+                        class="fab fa-github"></i></a>
+                <a href="https://www.linkedin.com/in/nhavan204/"><i class="fab fa-linkedin"></i></a>
+                <a href="https://www.instagram.com/nha011246892/"><i class="fab fa-instagram"></i></a>
+            </div>
+        </div>
+    </footer>
+</body>
+
+</html>

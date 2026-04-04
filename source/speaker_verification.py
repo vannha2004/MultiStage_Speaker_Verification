@@ -5,7 +5,8 @@ import shutil
 import unicodedata
 import librosa # Dùng thư viện này để xử lý âm thanh mạnh mẽ hơn
 import numpy as np
-from speechbrain.inference.speaker import EncoderClassifier
+import onnxruntime as ort
+import torchaudio.compliance.kaldi as kaldi
 
 def remove_diacritics(text):
     text = unicodedata.normalize('NFD', text)
@@ -15,23 +16,11 @@ def remove_diacritics(text):
 class SpeakerAuth:
     def __init__(self, threshold=0.5):
         current_dir = os.path.dirname(os.path.abspath(__file__))
-        model_dir = os.path.join(current_dir, "models", "ecapa")
-        print(f"📂 Loading Model Path: {model_dir}")
+        model_path = os.path.normpath(os.path.join(current_dir, "models", "samresnet34", "simam_resnet34.onnx"))
+        print(f"📂 Loading ONNX Model: {model_path}")
 
-        # 2. Config load model
-        try:
-            self.classifier = EncoderClassifier.from_hparams(
-                source=model_dir, 
-                savedir=model_dir,
-                run_opts={"device": "cpu"}
-            )
-        except OSError:
-            print("⚠️ Load Local thất bại, fallback về Online...")
-            self.classifier = EncoderClassifier.from_hparams(
-                source="speechbrain/spkrec-ecapa-voxceleb", 
-                savedir=model_dir,
-                run_opts={"device": "cpu"}
-            )
+        # 2. Config load model (ONNX)
+        self.session = ort.InferenceSession(model_path, providers=['CPUExecutionProvider'])
 
         self.threshold = threshold
         self.enrolled_users = {} 
@@ -56,10 +45,17 @@ class SpeakerAuth:
             print(f"❌ Librosa Load Error: {e}")
             raise e
 
-        signal = torch.from_numpy(signal_np).float()
-        signal = signal.unsqueeze(0)
+        signal = torch.from_numpy(signal_np).float() * (1 << 15)
+        feat = kaldi.fbank(signal.unsqueeze(0), num_mel_bins=80, 
+                           frame_length=25, frame_shift=10, 
+                           sample_frequency=16000, window_type='hamming', dither=0.0)
+        feat = feat - torch.mean(feat, 0)
+        feat = feat.unsqueeze(0) # [1, T, 80]
             
-        return self.classifier.encode_batch(signal)
+        inputs = {self.session.get_inputs()[0].name: feat.numpy()}
+        outs = self.session.run(None, inputs)
+        emb = torch.from_numpy(outs[0])
+        return emb
 
     def enroll(self, audio_path, username):
         clean_name = remove_diacritics(username)

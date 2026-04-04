@@ -1,0 +1,87 @@
+rules:
+  # ────────────────────────────────────────────────────────────
+  #  Lừa đảo việc làm / vay vốn (80+82+82+80 entries)
+  # ────────────────────────────────────────────────────────────
+  - id: GA_JOB_001_FAKE_JOB_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: job_scam
+    severity: high
+    priority: 88
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(tuyen dung|viec lam|lam them|thu nhap|thu nhap cao).{0,30}(tai nha|online|khong can kinh nghiem|part time|luong cao)'
+        - type: regex
+          field: content
+          pattern: '(?i)(don gian|de dang|chi can|chi viec).{0,20}(like|share|click|binh chon|danh gia).{0,30}(nhan tien|kiem tien|thu nhap)'
+        - type: keyword_set
+          field: content
+          keywords: ['viec lam online', 'kiem tien tai nha', 'luong 500k moi ngay', 'khong can kinh nghiem', 'thu nhap 10 trieu', 'lam viec tu xa']
+          min_match: 2
+    signals:
+      risk_score_delta: 30
+      labels: [fake_job, job_scam, advance_fee_reward]
+      tags: [employment_fraud, vi]
+    reason_template: 'Phat hien lua dao tuyen dung viec lam khong co that / hua hen thu nhap cao bat thuong.'
+    examples:
+      - 'tuyen dung viec lam online thu nhap 10 trieu moi thang'
+      - 'chi can like share video nhan tien ngay'
+
+  - id: GA_JOB_002_FAKE_COURSE_RECRUIT_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: job_scam
+    severity: high
+    priority: 85
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(trung tuyen|dau|duoc chon|lo trinh|xuat khau lao dong).{0,30}(dong phi|nop tien|phi dao tao|phi ho so|phi visa)'
+        - type: keyword_set
+          field: content
+          keywords: ['xuat khau lao dong', 'phi cao tao', 'phi lam ho so', 'phi visa', 'phi xin viec', 'phi cap chung chi', 'trung tuyen']
+          min_match: 2
+    signals:
+      risk_score_delta: 28
+      labels: [fake_job, fake_recruitment, advance_fee_reward]
+      tags: [recruitment_fraud, vi]
+    reason_template: 'Phat hien lua dao tuyen sinh / xuat khau lao dong yeu cau dong phi truoc.'
+    examples:
+      - 'trung tuyen xuat khau lao dong nhat ban, dong phi dao tao 20 trieu'
+      - 'duoc chon vao chuong trinh, nop phi ho so ngay'
+
+  - id: GA_LOAN_001_FAKE_LOAN_VI
+    version: 1
+    status: active
+    module: giveaway_airdrop_fake
+    category: loan_scam
+    severity: high
+    priority: 90
+    applies_to: [text, ocr_text]
+    conditions:
+      any:
+        - type: regex
+          field: content
+          pattern: '(?i)(vay|cho vay|giai ngan).{0,20}(nhanh|online|khong can|thu tuc don gian|chi can cmnd|lai suat thap).{0,30}(lien he|dang ky|click|link)'
+        - type: regex
+          field: content
+          pattern: '(?i)(lai suat|ls).{0,10}(0%|0 phan tram|sieu thap|cuc thap).{0,30}(vay|giai ngan|khoan vay)'
+        - type: keyword_set
+          field: content
+          keywords: ['vay online', 'vay nhanh', 'vay khong the chap', 'giai ngan nhanh', 'phi bao hiem khoan vay', 'phi mo khoa giai ngan']
+          min_match: 2
+    signals:
+      risk_score_delta: 32
+      labels: [fake_loan, loan_scam, advance_fee_reward]
+      tags: [loan_fraud, vi]
+    reason_template: 'Phat hien lua dao cho vay online / giai ngan nhanh voi lai suat bat thuong.'
+    examples:
+      - 'vay online khong can the chap, giai ngan trong 30 phut'
+      - 'dong phi bao hiem de nhan khoan vay'
