@@ -1,13 +1,6 @@
-"""
-Standalone test for scam_db.py – does NOT import paddle_ocr.
-Run:  python AI_MODULE\_test_scam_db.py
-"""
 import sys
 from pathlib import Path
-
 sys.path.insert(0, str(Path(__file__).parent))
-
-# Patch out the paddle_ocr module so ScamDB __main__ block never fires OCR
 import types
 sys.modules.setdefault("paddle_ocr", types.ModuleType("paddle_ocr"))
 

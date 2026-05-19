@@ -3,7 +3,7 @@ import os
 import glob
 import shutil
 import unicodedata
-import librosa # Dùng thư viện này để xử lý âm thanh mạnh mẽ hơn
+import librosa 
 import numpy as np
 import onnxruntime as ort
 import torchaudio.compliance.kaldi as kaldi
@@ -16,15 +16,14 @@ def remove_diacritics(text):
 class SpeakerAuth:
     def __init__(self, threshold=0.5):
         current_dir = os.path.dirname(os.path.abspath(__file__))
-        model_path = os.path.normpath(os.path.join(current_dir, "models", "samresnet34", "simam_resnet34.onnx"))
-        print(f"📂 Loading ONNX Model: {model_path}")
+        model_path  = os.path.normpath(os.path.join(current_dir, "models", "samresnet34", "simam_resnet34.onnx"))
+        print(f" Loading ONNX Model: {model_path}")
 
         # 2. Config load model (ONNX)
-        self.session = ort.InferenceSession(model_path, providers=['CPUExecutionProvider'])
-
+        self.session   = ort.InferenceSession(model_path, providers=['CPUExecutionProvider'])
         self.threshold = threshold
         self.enrolled_users = {} 
-        self.data_dir = os.path.join(current_dir, "..", "registered_voices")
+        self.data_dir  = os.path.join(current_dir, "..", "registered_voices")
         os.makedirs(self.data_dir, exist_ok=True)
         self.load_all_enrolled()
 
@@ -35,31 +34,30 @@ class SpeakerAuth:
                 self.enrolled_users[username] = self._get_embedding(file)
             except Exception as e:
                 print(f"Lỗi load {file}: {e}")
-        print(f"✅ Loaded {len(self.enrolled_users)} người dùng đã đăng ký.")
+        print(f" Loaded {len(self.enrolled_users)} người dùng đã đăng ký.")
 
     def _get_embedding(self, audio_path):
         try:
             signal_np, fs = librosa.load(audio_path, sr=16000, mono=True)
         except Exception as e:
-            # Nếu librosa vẫn lỗi, in ra để debug (thường do thiếu FFmpeg trên Windows)
-            print(f"❌ Librosa Load Error: {e}")
+            print(f" Librosa Load Error: {e}")
             raise e
 
         signal = torch.from_numpy(signal_np).float() * (1 << 15)
-        feat = kaldi.fbank(signal.unsqueeze(0), num_mel_bins=80, 
+        feat   = kaldi.fbank(signal.unsqueeze(0), num_mel_bins=80, 
                            frame_length=25, frame_shift=10, 
                            sample_frequency=16000, window_type='hamming', dither=0.0)
-        feat = feat - torch.mean(feat, 0)
-        feat = feat.unsqueeze(0) # [1, T, 80]
+        feat   = feat - torch.mean(feat, 0)
+        feat   = feat.unsqueeze(0) # [1, T, 80]
             
         inputs = {self.session.get_inputs()[0].name: feat.numpy()}
-        outs = self.session.run(None, inputs)
-        emb = torch.from_numpy(outs[0])
+        outs   = self.session.run(None, inputs)
+        emb    = torch.from_numpy(outs[0])
         return emb
 
     def enroll(self, audio_path, username):
         clean_name = remove_diacritics(username)
-        dest_path = os.path.join(self.data_dir, f"{clean_name}.wav")
+        dest_path  = os.path.join(self.data_dir, f"{clean_name}.wav")
         shutil.copy2(audio_path, dest_path)
         
         self.enrolled_users[clean_name] = self._get_embedding(dest_path)

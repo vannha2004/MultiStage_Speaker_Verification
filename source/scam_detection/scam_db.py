@@ -1,23 +1,4 @@
-"""
-scam_db.py  –  Step 3 of the Kopymatch Giveaway/Airdrop Fake pipeline.
-
-Pipeline:
-  (1) paddle_ocr.py  → OCR text + important_tokens
-  (2) rule_engine    → rule hits  (labels, risk_score_delta, tags)
-  (3) THIS MODULE    → maps rule hits to high-level scam patterns
-                       and produces a final ScamDB verdict.
-
-Usage (standalone):
-    python scam_db.py
-
-Usage (import):
-    from scam_db import ScamDB
-    db = ScamDB()
-    result = db.analyze(ocr_output)   # ocr_output is the dict from paddle_ocr.process_image()
-"""
-
 from __future__ import annotations
-
 import os
 import re
 import json
@@ -25,43 +6,25 @@ import unicodedata
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
 from typing import Any
-
 import yaml
-
-# ---------------------------------------------------------------------------
-# Paths
-# ---------------------------------------------------------------------------
-_THIS_DIR = Path(__file__).parent
-_RULES_DIR = _THIS_DIR / "kopymatch_rule_store" / "kopymatch_rule_store" / "rules"
+import sys
+from paddle_ocr import process_image 
+import argparse
+_THIS_DIR      = Path(__file__).parent
+_RULES_DIR     = _THIS_DIR / "kopymatch_rule_store" / "kopymatch_rule_store" / "rules"
 _TAXONOMY_PATH = _THIS_DIR / "kopymatch_rule_store" / "kopymatch_rule_store" / "taxonomy.yml"
 
-
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
-
 def _strip_accents(text: str) -> str:
-    """Normalize accented Vietnamese characters to ASCII, lowercase."""
     nfkd = unicodedata.normalize("NFKD", text)
     ascii_bytes = nfkd.encode("ascii", "ignore")
     return ascii_bytes.decode("ascii").lower()
 
-
 def _flatten_text(ocr_output: dict[str, Any]) -> str:
-    """Return the full OCR text, accent-stripped and lowercased."""
     raw = ocr_output.get("full_text", "")
     return _strip_accents(raw)
 
 
 def _collect_fields(ocr_output: dict[str, Any]) -> dict[str, str]:
-    """
-    Build a field-map consumed by the rule conditions:
-      field=content  → stripped full text
-      field=handle   → space-joined handles from important_tokens
-      field=domain   → space-joined domains
-      field=url      → space-joined urls
-    Metadata flags are not evaluated here (no external lookups in step 3).
-    """
     tokens: list[dict] = ocr_output.get("important_tokens", [])
     by_type: dict[str, list[str]] = {}
     for t in tokens:
@@ -78,14 +41,8 @@ def _collect_fields(ocr_output: dict[str, Any]) -> dict[str, str]:
         "wallet":   " ".join(by_type.get("wallet", [])).lower(),
     }
 
-
-# ---------------------------------------------------------------------------
 # Condition evaluators
-# ---------------------------------------------------------------------------
-
 class _ConditionEvaluator:
-    """Stateless evaluator for a single condition node from a YAML rule."""
-
     def __init__(self, fields: dict[str, str], active_labels: set[str]):
         self._fields = fields
         self._active_labels = active_labels
@@ -109,8 +66,6 @@ class _ConditionEvaluator:
 
         return False
 
-    # -- helpers --
-
     def _get_field(self, condition: dict) -> str:
         return self._fields.get(condition.get("field", "content"), "")
 
@@ -129,11 +84,6 @@ class _ConditionEvaluator:
         count = sum(1 for kw in keywords if _strip_accents(kw) in text)
         return count >= min_match
 
-
-# ---------------------------------------------------------------------------
-# Rule loader
-# ---------------------------------------------------------------------------
-
 @dataclass
 class _Rule:
     id: str
@@ -149,7 +99,6 @@ class _Rule:
     labels: list[str]
     tags: list[str]
     reason_template: str
-
 
 def _load_rules(rules_dir: Path) -> list[_Rule]:
     rules: list[_Rule] = []
@@ -175,17 +124,9 @@ def _load_rules(rules_dir: Path) -> list[_Rule]:
                 tags=signals.get("tags", []),
                 reason_template=r.get("reason_template", ""),
             ))
-    # Highest priority evaluated first
     rules.sort(key=lambda x: x.priority, reverse=True)
     return rules
 
-
-# ---------------------------------------------------------------------------
-# High-level Scam Pattern taxonomy
-# ---------------------------------------------------------------------------
-
-# Maps a set of labels → canonical scam pattern name.
-# Order matters: first match wins.
 _PATTERN_MAP: list[tuple[frozenset[str], str]] = [
     # --- Original crypto/giveaway patterns ---
     (frozenset({"advance_fee_reward"}),           "advance_fee_scam"),
@@ -248,11 +189,7 @@ _RISK_BANDS: list[tuple[int, int, str]] = [
     (85, 100, "likely_scam"),
 ]
 
-
-# ---------------------------------------------------------------------------
 # Public result dataclass
-# ---------------------------------------------------------------------------
-
 @dataclass
 class RuleHit:
     rule_id: str
@@ -283,21 +220,8 @@ class ScamDBResult:
     def to_json(self, **kwargs) -> str:
         return json.dumps(self.to_dict(), ensure_ascii=False, **kwargs)
 
-
-# ---------------------------------------------------------------------------
 # Main Engine
-# ---------------------------------------------------------------------------
-
 class ScamDB:
-    """
-    Lightweight rule-based scam pattern matcher for the Kopymatch pipeline.
-
-    Parameters
-    ----------
-    rules_dir  : path to the YAML rules directory
-    taxonomy   : path to taxonomy.yml (used for risk-band config if present)
-    """
-
     def __init__(
         self,
         rules_dir: Path | str = _RULES_DIR,
@@ -306,19 +230,8 @@ class ScamDB:
         self._rules = _load_rules(Path(rules_dir))
         self._taxonomy = self._load_taxonomy(Path(taxonomy))
 
-    # ------------------------------------------------------------------
-    # Public API
-    # ------------------------------------------------------------------
-
+    # -----------------Public API-----------------
     def analyze(self, ocr_output: dict[str, Any]) -> ScamDBResult:
-        """
-        Analyze the output dict from paddle_ocr.process_image() and return
-        a ScamDBResult with rule hits, risk score, and matched scam patterns.
-
-        Parameters
-        ----------
-        ocr_output : dict produced by paddle_ocr.process_image()
-        """
         fields = _collect_fields(ocr_output)
         ocr_weight = ocr_output.get("ocr_summary", {}).get("ocr_signal_weight", 1.0)
 
@@ -362,10 +275,7 @@ class ScamDB:
             verdict=verdict,
         )
 
-    # ------------------------------------------------------------------
-    # Internal helpers
-    # ------------------------------------------------------------------
-
+    # ---------------Internal helpers---------------
     @staticmethod
     def _load_taxonomy(path: Path) -> dict:
         if path.exists():
@@ -375,12 +285,6 @@ class ScamDB:
 
     @staticmethod
     def _applies(rule: _Rule, ocr_output: dict[str, Any]) -> bool:
-        """
-        Filter rules by applies_to vs. what data is actually present.
-        Rules that apply to 'text' or 'ocr_text' always pass (we have OCR).
-        Rules also requiring 'url', 'domain', 'handle', 'wallet' pass only
-        when we have those tokens in the OCR output.
-        """
         text_types = {"text", "ocr_text"}
         token_types = {"url", "domain", "handle", "wallet"}
         has_text = bool(text_types & set(rule.applies_to))
@@ -438,17 +342,9 @@ class ScamDB:
         )
 
 
-# ---------------------------------------------------------------------------
-# Standalone demo
-# ---------------------------------------------------------------------------
-
+# ---------------Standalone demo---------------
 if __name__ == "__main__":
-    # Import step-1 output here to keep scam_db.py self-contained for testing.
-    import sys
     sys.path.insert(0, str(_THIS_DIR))
-    from paddle_ocr import process_image  # type: ignore
-
-    import argparse
     parser = argparse.ArgumentParser(description="Kopymatch ScamDB – step 3")
     parser.add_argument(
         "image",

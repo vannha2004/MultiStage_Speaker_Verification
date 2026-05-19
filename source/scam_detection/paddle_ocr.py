@@ -2,19 +2,15 @@ import os
 os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK"] = "True"
-
 import re
 import json
 from pathlib import Path
 from typing import List, Dict, Any
-
 from paddleocr import PaddleOCR
 from PIL import Image
 
 
 IMAGE_PATH = r"C:\Users\van_n\Downloads\content_mess_2.png"
-
-
 SCAM_KEYWORDS = [
     "scam", "lừa đảo", "fake", "fraud", "phishing", "hack", "hacked",
     "wallet", "seed phrase", "private key", "airdrop", "claim now",
@@ -44,13 +40,11 @@ WALLET_PATTERNS = [
     re.compile(r'\b[1-9A-HJ-NP-Za-km-z]{32,44}\b')
 ]
 
-
 def init_ocr() -> PaddleOCR:
     return PaddleOCR(
         use_angle_cls=True,
         lang="vi"
     )
-
 
 def _sort_key_from_box(box):
     if not box:
@@ -69,7 +63,6 @@ def _sort_key_from_box(box):
         return (10**9, 10**9)
 
     return (min(ys), min(xs))
-
 
 def run_ocr(ocr: PaddleOCR, image_path: str) -> List[Dict[str, Any]]:
     result = ocr.ocr(image_path, cls=True)
@@ -105,23 +98,19 @@ def run_ocr(ocr: PaddleOCR, image_path: str) -> List[Dict[str, Any]]:
     lines.sort(key=lambda x: _sort_key_from_box(x["box"]))
     return lines
 
-
 def normalize_text(text: str) -> str:
     text = text.replace("\u200b", " ").replace("\xa0", " ")
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r"\n+", "\n", text).strip()
     return text
 
-
 def reconstruct_text(lines: List[Dict[str, Any]]) -> str:
     return "\n".join(x["text"] for x in lines)
-
 
 def avg_confidence(lines: List[Dict[str, Any]]) -> float:
     if not lines:
         return 0.0
     return sum(x["confidence"] for x in lines) / len(lines)
-
 
 def ocr_signal_weight(avg_conf: float) -> float:
     if avg_conf >= 0.90:
@@ -132,10 +121,8 @@ def ocr_signal_weight(avg_conf: float) -> float:
         return 0.60
     return 0.30
 
-
 def find_matches_with_context(pattern: re.Pattern, text: str, label: str) -> List[Dict[str, str]]:
     return [{"type": label, "value": m.group(0)} for m in pattern.finditer(text)]
-
 
 def extract_wallets(text: str) -> List[Dict[str, str]]:
     found = []
@@ -149,7 +136,6 @@ def extract_wallets(text: str) -> List[Dict[str, str]]:
                 found.append({"type": "wallet", "value": val})
     return found
 
-
 def extract_keywords(text: str) -> List[Dict[str, str]]:
     lower_text = text.lower()
     found = []
@@ -160,7 +146,6 @@ def extract_keywords(text: str) -> List[Dict[str, str]]:
             seen.add(key)
             found.append({"type": "keyword_scam", "value": kw})
     return found
-
 
 def attach_line_level_flags(lines: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     enriched = []
@@ -185,7 +170,6 @@ def attach_line_level_flags(lines: List[Dict[str, Any]]) -> List[Dict[str, Any]]
         enriched.append(item)
 
     return enriched
-
 
 def process_image(image_path: str) -> Dict[str, Any]:
     if not Path(image_path).exists():
@@ -228,7 +212,6 @@ def process_image(image_path: str) -> Dict[str, Any]:
         "important_tokens": unique_tokens,
         "text_regions": lines
     }
-
 
 if __name__ == "__main__":
     output = process_image(IMAGE_PATH)

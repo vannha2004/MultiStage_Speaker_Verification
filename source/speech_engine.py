@@ -9,7 +9,7 @@ MODEL_DIR = f"{CURRENT_DIR}/models/zipformers"
 
 class ZipformerASR:
     def __init__(self):
-        print("🎙️ Initializing Zipformer STT Engine...")
+        print(" Initializing Zipformer STT Engine...")
         
         # Định nghĩa các file model
         self.encoder_path = f"{MODEL_DIR}/encoder-epoch-20-avg-10.int8.onnx"

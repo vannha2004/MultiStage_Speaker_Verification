@@ -45,7 +45,7 @@ VoiceGuard là một nền tảng mô phỏng Ngân hàng Điện tử ứng d�
 source/
 ├── app.py                      # Flask Backend Endpoint / Routes
 ├── requirements.txt            # Danh sách thư viện Python
-├── README.md                   # Tệp hướng dẫn này
+├── README.md                   # Tệp hướng dẫn 
 │
 ├── source/                     # Logic AI Backend Engine
 │   ├── emphasis.py             # Liveness Detection (Peak RMS/dB)

@@ -1,40 +1,12 @@
-# -*- coding: utf-8 -*-
-"""
-scam_pipeline.py – Step 4 & Step 5 of the Kopymatch giveaway/airdrop fake detection pipeline.
-
-1️⃣  Load official sources (domains / handles / accounts) from a YAML file.
-2️⃣  Verify the tokens extracted by paddle_ocr against that list.
-3️⃣  Run ScamDB (step 3) to obtain pattern matches.
-4️⃣  Build a short prompt and call the Gemini model (or any LLM) to generate a user‑friendly
-   Vietnamese explanation.
-
-Usage (stand‑alone):
-    python AI_MODULE/scam_pipeline.py <image_path>
-
-Usage (import):
-    from AI_MODULE.scam_pipeline import ScamPipeline
-    pipeline = ScamPipeline()
-    result = pipeline.run_with_chat(image_path)
-    print(result["chatbot_reply"])
-"""
-
 from __future__ import annotations
-
 import os
 import yaml
 from pathlib import Path
 from typing import Dict, List, Any
-
-# ---------------------------------------------------------------------------
-# Local imports – ScamDB and PaddleOCR are part of the same project
-# ---------------------------------------------------------------------------
 import sys
 sys.stdout.reconfigure(encoding='utf-8')
 import os
-# Set protobuf implementation to pure python to avoid compatibility issues with Paddle
 os.environ.setdefault("PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION", "python")
-
-# Ensure the AI_MODULE folder is on sys.path when this file is imported directly
 CURRENT_DIR = Path(__file__).resolve().parent
 if str(CURRENT_DIR) not in sys.path:
     sys.path.insert(0, str(CURRENT_DIR))
@@ -42,16 +14,9 @@ if str(CURRENT_DIR) not in sys.path:
 from scam_db import ScamDB
 from paddle_ocr import process_image
 
-# ---------------------------------------------------------------------------
-# Official source handling
-# ---------------------------------------------------------------------------
+# ----------------------Official source handling----------------------
 
 def load_official_sources(path: Path | str = None) -> Dict[str, List[str]]:
-    """Load official domains / handles / accounts from a YAML file.
-
-    The default location is ``AI_MODULE/official_sources.yml`` relative to the project root.
-    All entries are lower‑cased for case‑insensitive comparison.
-    """
     if path is None:
         path = CURRENT_DIR / "official_sources.yml"
     path = Path(path)
@@ -66,13 +31,7 @@ def load_official_sources(path: Path | str = None) -> Dict[str, List[str]]:
         "accounts": [str(a).lower() for a in data.get("accounts", [])],
     }
 
-
 def verify_tokens(tokens: List[dict], official: Dict[str, List[str]]) -> Dict[str, List[dict]]:
-    """Cross‑check extracted tokens with the official list.
-
-    Returns a dict with three keys (domains, handles, wallets) where each entry is a
-    dict ``{"value": <str>, "is_official": <bool>}``.
-    """
     result = {"domains": [], "handles": [], "wallets": []}
     for t in tokens:
         typ = t.get("type")
@@ -85,16 +44,7 @@ def verify_tokens(tokens: List[dict], official: Dict[str, List[str]]) -> Dict[st
             result["wallets"].append({"value": val, "is_official": val in official["accounts"]})
     return result
 
-# ---------------------------------------------------------------------------
-# LLM (Gemini) helper – falls back to OpenAI if Gemini env var not set
-# ---------------------------------------------------------------------------
-
 def _init_gemini_model():
-    """Initialise the Gemini model.
-
-    The API key is read from the environment variable ``GEMINI_API_KEY``.
-    Falls back to the hardcoded key used in app.py for consistency.
-    """
     api_key = os.getenv("GEMINI_API_KEY") or "AIzaSyDvUhJH3GWlxp7ggfU03VDzDUd7OZ3zMgA"
     import google.generativeai as genai
     genai.configure(api_key=api_key)
@@ -102,11 +52,6 @@ def _init_gemini_model():
 
 
 def generate_chatbot_reply(result: dict) -> str:
-    """Build a detailed Vietnamese prompt and call the LLM.
-
-    ``result`` is the dictionary returned by ``ScamPipeline.run`` (contains the
-    ScamDBResult fields and the official verification dict).
-    """
     # Vietnamese pattern name mapping for human-readable output
     _VN_PATTERN_NAMES = {
         "advance_fee_scam": "Lừa đảo ứng trước phí",
@@ -170,42 +115,28 @@ def generate_chatbot_reply(result: dict) -> str:
     prompt = (
         "Bạn là chuyên gia phân tích lừa đảo của hệ thống VoiceGuard.\n"
         "Nhiệm vụ: Phân tích nội dung văn bản từ ảnh chụp cuộc hội thoại và giải thích cho người dùng.\n\n"
-        f"📋 VĂN BẢN OCR TỪ ẢNH:\n\"{ocr_text[:2000]}\"\n\n"
-        f"🔍 KẾT QUẢ PHÂN TÍCH HỆ THỐNG:\n"
+        f"VĂN BẢN OCR TỪ ẢNH:\n\"{ocr_text[:2000]}\"\n\n"
+        f"KẾT QUẢ PHÂN TÍCH HỆ THỐNG:\n"
         f"  • Điểm rủi ro: {risk_score}/100 ({risk_band})\n"
         f"  • Mẫu lừa đảo phát hiện: {', '.join(vn_patterns) if vn_patterns else 'Không có'}\n"
         f"  • Số quy tắc vi phạm: {len(rule_hits)}\n"
         f"{hits_summary}\n"
-        "📌 YÊU CẦU TRẢ LỜI (ĐẢM BẢO CÂN BẰNG TỶ LỆ NHẬN DIỆN):\n"
+        " YÊU CẦU TRẢ LỜI (ĐẢM BẢO CÂN BẰNG TỶ LỆ NHẬN DIỆN):\n"
         "1. **Bối cảnh hội thoại**: Cần sự nhạy bén! Nếu cuộc hội thoại có tính chất hối thúc (như yêu cầu chuyển tiền gấp), đe dọa, dụ bước lấy mã OTP, hoặc có link rác -> HÃY CẢNH BÁO LỪA ĐẢO.\n"
         "2. **Kết luận (1 câu)**: Dựa trên điểm rủi ro và các dấu hiệu ở văn bản OCR, đánh giá tóm tắt đây có phải lừa đảo không. Tuy nhiên, nếu là đoạn chat mua bán/ hỏi thăm gia đình hoãn toàn trong sáng (không chuyển tiền gấp, không ép buộc), hãy kết luận an toàn.\n"
         "3. **Loại lừa đảo (nếu có)**: Giải thích ngắn gọn về cách thức lừa đảo nhận diện.\n"
         "4. **Dấu hiệu / Khuyến cáo**: Nêu 2-3 gạch đầu dòng căn cứ vào văn bản.\n\n"
-        "⚠️ Trả lời bằng tiếng Việt, ngắn gọn, dễ hiểu. Sử dụng emoji phù hợp."
+        " Trả lời bằng tiếng Việt, ngắn gọn, dễ hiểu. Sử dụng emoji phù hợp."
     )
     model = _init_gemini_model()
     response = model.generate_content(prompt)
     return response.text.strip()
 
-
-# ---------------------------------------------------------------------------
-# Main pipeline class
-# ---------------------------------------------------------------------------
 class ScamPipeline:
-    """Orchestrates steps 1‑5 of the detection pipeline.
-
-    - Step 1: PaddleOCR (already provided by ``process_image``).
-    - Step 2: Rule engine (``ScamDB``).
-    - Step 3: Pattern matching (inside ``ScamDB``).
-    - Step 4: Official‑source verification.
-    - Step 5: LLM (Gemini) explanation.
-    """
-
     def __init__(self, official_path: Path | str = None):
         self.db = ScamDB()
         self.official = load_official_sources(official_path)
 
-    # ------------------------------------------------------------------
     def run(self, image_path: str | Path) -> dict:
         """Execute steps 1‑4 and return a plain dict (no LLM)."""
         ocr_output = process_image(str(image_path))
@@ -218,16 +149,13 @@ class ScamPipeline:
         out["official_verification"] = verification
         return out
 
-    # ------------------------------------------------------------------
     def run_with_chat(self, image_path: str | Path) -> dict:
         """Full pipeline including Gemini chat response (step 5)."""
         data = self.run(image_path)
         data["chatbot_reply"] = generate_chatbot_reply(data)
         return data
 
-# ---------------------------------------------------------------------------
-# CLI entry point – convenient for quick testing
-# ---------------------------------------------------------------------------
+#----------------------CLI entry point – convenient for quick testing----------------------
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description="Kopymatch Scam detection pipeline (steps 1‑5)")

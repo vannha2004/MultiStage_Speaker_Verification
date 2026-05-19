@@ -9,8 +9,8 @@ import difflib
 import string
 import json
 import traceback
-from pydub import AudioSegment
-from flask import Flask, render_template, request, jsonify, session
+from   pydub import AudioSegment
+from   flask import Flask, render_template, request, jsonify, session
 
 if not hasattr(torchaudio, 'list_audio_backends'):
     torchaudio.list_audio_backends = lambda: ['soundfile']
@@ -71,9 +71,7 @@ bank_state = {
 
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "voiceguard2025")
 
-# ══════════════════════════════════════
-#  UTILITY FUNCTIONS
-# ══════════════════════════════════════
+# ═══════════════════UTILITY FUNCTIONS═══════════════════
 def save_temp_audio(file_storage):
     fd1, raw_path = tempfile.mkstemp(suffix='.webm')
     fd2, wav_path = tempfile.mkstemp(suffix='.wav')
@@ -143,9 +141,9 @@ def get_transactions():
 
 @app.route('/api/deduct', methods=['POST'])
 def deduct_balance():
-    data = request.get_json()
+    data   = request.get_json()
     amount = data.get("amount", 0)
-    desc = data.get("description", "Chuyển tiền")
+    desc   = data.get("description", "Chuyển tiền")
     if amount <= 0 or amount > bank_state["balance"]:
         return jsonify({"status": "error", "text": "Số tiền không hợp lệ"})
     bank_state["balance"] -= amount
@@ -447,11 +445,6 @@ def _get_scam_pipeline():
 
 @app.route('/api/scam_analyze', methods=['POST'])
 def scam_analyze():
-    """Analyze an uploaded image for scam content.
-
-    Flow: Upload image → PaddleOCR → Rule engine → LLM explanation
-    Returns JSON with OCR text, risk score, matched patterns, and chatbot reply.
-    """
     if 'image' not in request.files:
         return jsonify({'status': 'error', 'reply': 'Không nhận được file ảnh.'})
 

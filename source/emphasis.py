@@ -1,32 +1,17 @@
-"""
-emphasis.py - Phát hiện từ nhấn mạnh (Emphasis Detection) trong file âm thanh tiếng Việt.
-
-Pipeline:
-  1. Chuyển đổi audio sang WAV 16kHz mono (nếu cần)
-  2. STT + Word-level alignment bằng Sherpa-ONNX Zipformer
-  3. Tính Peak RMS energy (percentile cao) từ waveform cho mỗi từ
-  4. Outlier detection: từ nhấn mạnh = từ có âm lượng đỉnh nổi bật hơn hẳn
-
-Input:  file .wav hoặc .m4a
-Output: danh sách từ kèm trạng thái nhấn mạnh
-"""
-
 import os
 import sys
 import tempfile
 import warnings
 import numpy as np
 import librosa
-
+import sherpa_onnx
+from pydub import AudioSegment
 warnings.filterwarnings("ignore")
-
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-MODEL_DIR = os.path.join(CURRENT_DIR, "models", "zipformers")
-
+MODEL_DIR   = os.path.join(CURRENT_DIR, "models", "zipformers")
 
 # Bước 1: Chuyển đổi audio sang WAV 16kHz
 def convert_to_wav_16k(audio_path):
-    from pydub import AudioSegment
     audio = AudioSegment.from_file(audio_path)
     audio = audio.set_frame_rate(16000).set_channels(1).set_sample_width(2)
     fd, wav_path = tempfile.mkstemp(suffix=".wav")
@@ -34,19 +19,12 @@ def convert_to_wav_16k(audio_path):
     audio.export(wav_path, format="wav")
     return wav_path
 
-
 # Bước 2: STT + Word-level Alignment (Sherpa-ONNX)
 def get_word_alignments(audio_path):
-    """
-    STT + token-level timestamps → gom thành words.
-    Trả về thêm raw samples để tính energy.
-    """
-    import sherpa_onnx
-
     encoder_path = os.path.join(MODEL_DIR, "encoder-epoch-20-avg-10.int8.onnx")
     decoder_path = os.path.join(MODEL_DIR, "decoder-epoch-20-avg-10.int8.onnx")
-    joiner_path = os.path.join(MODEL_DIR, "joiner-epoch-20-avg-10.int8.onnx")
-    config_path = os.path.join(MODEL_DIR, "config.json")
+    joiner_path  = os.path.join(MODEL_DIR, "joiner-epoch-20-avg-10.int8.onnx")
+    config_path  = os.path.join(MODEL_DIR, "config.json")
 
     recognizer = sherpa_onnx.OfflineRecognizer.from_transducer(
         tokens=config_path,
@@ -60,24 +38,24 @@ def get_word_alignments(audio_path):
         debug=False,
     )
 
-    samples, sr = librosa.load(audio_path, sr=16000, mono=True)
-    samples = np.ascontiguousarray(samples, dtype=np.float32)
+    samples, sr    = librosa.load(audio_path, sr=16000, mono=True)
+    samples        = np.ascontiguousarray(samples, dtype=np.float32)
     audio_duration = len(samples) / 16000
 
     stream = recognizer.create_stream()
     stream.accept_waveform(sr, samples)
     recognizer.decode_stream(stream)
 
-    result = stream.result
-    tokens = result.tokens
+    result     = stream.result
+    tokens     = result.tokens
     timestamps = result.timestamps
 
     if not tokens:
         return "", [], samples
 
     # Gom tokens thành words
-    words = []
-    current_word = ""
+    words         = []
+    current_word  = ""
     current_start = 0.0
 
     for i, (token, ts) in enumerate(zip(tokens, timestamps)):
@@ -105,17 +83,10 @@ def get_word_alignments(audio_path):
     transcript = " ".join(w["word"] for w in words)
     return transcript, words, samples
 
-
 # Bước 3: Tính Peak energy cho mỗi từ
 def compute_peak_energy(samples, start_time, end_time, sr=16000):
-    """
-    Tính năng lượng "đỉnh" của từ bằng RMS của top 20% frames mạnh nhất.
-    Cách này chống được việc khoảng im lặng trong segment pha loãng RMS.
-
-    Cũng trả về peak amplitude (giá trị tuyệt đối lớn nhất).
-    """
     start_sample = max(0, int(start_time * sr))
-    end_sample = min(len(samples), int(end_time * sr))
+    end_sample   = min(len(samples), int(end_time * sr))
 
     if end_sample <= start_sample:
         return -100.0, -100.0
@@ -153,27 +124,17 @@ def compute_peak_energy(samples, start_time, end_time, sr=16000):
 
 # Bước 4: Pipeline chính
 def analyze_emphasis(audio_path):
-    """
-    Pipeline: file audio → phát hiện từ nhấn mạnh.
-
-    Nguyên lý: Từ nhấn mạnh = từ được nói TO HƠN HẲN so với các từ còn lại.
-    Dùng peak energy (top 20% RMS) + peak amplitude để phát hiện outlier.
-    """
     print("=" * 60)
-    print("🔍 EMPHASIS DETECTION - Phát hiện từ nhấn mạnh")
+    print(" EMPHASIS DETECTION - Phát hiện từ nhấn mạnh")
     print("=" * 60)
-    print(f"📁 File: {audio_path}")
-
-    if not os.path.exists(audio_path):
-        print(f"❌ Không tìm thấy file: {audio_path}")
-        return None
+    print(f" File: {audio_path}")
 
     # Bước 1: Chuyển đổi audio
-    wav_path = None
+    wav_path     = None
     need_cleanup = False
     ext = os.path.splitext(audio_path)[1].lower()
     if ext != ".wav":
-        print(f"🔄 Chuyển đổi {ext} → WAV 16kHz...")
+        print(f" Chuyển đổi {ext} → WAV 16kHz...")
         wav_path = convert_to_wav_16k(audio_path)
         need_cleanup = True
     else:
@@ -181,15 +142,15 @@ def analyze_emphasis(audio_path):
 
     try:
         # Bước 2: STT + Alignment
-        print("🎙️ Đang nhận dạng giọng nói...")
+        print(" Đang nhận dạng giọng nói...")
         transcript, alignments, samples = get_word_alignments(wav_path)
 
         if not alignments:
-            print("❌ Không nhận dạng được nội dung từ audio.")
+            print(" Không nhận dạng được nội dung từ audio.")
             return None
 
-        print(f"📝 Transcript: \"{transcript}\"")
-        print(f"📊 Số từ nhận dạng: {len(alignments)}")
+        print(f" Transcript: \"{transcript}\"")
+        print(f" Số từ nhận dạng: {len(alignments)}")
         print()
 
         # Bước 3: Tính energy cho từng từ
@@ -211,12 +172,12 @@ def analyze_emphasis(audio_path):
         valid_peaks = [w["peak_db"] for w in word_data if w["peak_db"] > -60]
 
         if not valid_peaks:
-            print("❌ Không đủ dữ liệu energy để phân tích.")
+            print(" Không đủ dữ liệu energy để phân tích.")
             return None
 
-        peak_mean = np.mean(valid_peaks)
+        peak_mean   = np.mean(valid_peaks)
         peak_median = np.median(valid_peaks)
-        peak_std = np.std(valid_peaks) if len(valid_peaks) > 1 else 1.0
+        peak_std    = np.std(valid_peaks) if len(valid_peaks) > 1 else 1.0
 
         # MAD (robust outlier detection)
         mad = np.median(np.abs(np.array(valid_peaks) - peak_median))
@@ -224,13 +185,13 @@ def analyze_emphasis(audio_path):
 
         # Ngưỡng: từ nhấn mạnh phải có peak cao hơn hẳn
         EMPHASIS_Z_THRESHOLD = 1.5  # Z-score tối thiểu
-        MIN_DB_ABOVE = 3.0          # Ít nhất +3 dB so với trung bình
+        MIN_DB_ABOVE         = 3.0          # Ít nhất +3 dB so với trung bình
 
         results = []
         for w in word_data:
             if w["peak_db"] > -60:
                 z_mad = (w["peak_db"] - peak_median) / mad_scale if mad_scale > 0.01 else 0
-                z_std = (w["peak_db"] - peak_mean) / peak_std if peak_std > 0.01 else 0
+                z_std = (w["peak_db"] - peak_mean) /   peak_std  if peak_std  > 0.01 else 0
                 z_score = max(z_mad, z_std)
                 db_above = w["peak_db"] - peak_mean
             else:
@@ -268,7 +229,7 @@ def analyze_emphasis(audio_path):
         emphasized_words = [r for r in results if r["is_emphasized"]]
 
         print("─" * 60)
-        print("📊 CHI TIẾT PHÂN TÍCH TỪNG TỪ")
+        print(" CHI TIẾT PHÂN TÍCH TỪNG TỪ")
         print("─" * 60)
         print(f"  Peak trung bình: {peak_mean:.1f} dB | Median: {peak_median:.1f} dB | Std: {peak_std:.1f} dB")
         print("─" * 60)
@@ -276,7 +237,7 @@ def analyze_emphasis(audio_path):
         print("─" * 60)
 
         for i, r in enumerate(results):
-            status = "⭐ NHẤN" if r["is_emphasized"] else "  bình thường"
+            status = " NHẤN" if r["is_emphasized"] else "  bình thường"
             time_range = f"{r['start']:.2f}-{r['end']:.2f}s"
             print(
                 f"{i+1:<4} {r['word']:<10} {time_range:<14} "
@@ -287,26 +248,26 @@ def analyze_emphasis(audio_path):
 
         print()
         print("=" * 60)
-        print("🎯 KẾT QUẢ: TỪ ĐƯỢC NHẤN MẠNH")
+        print(" KẾT QUẢ: TỪ ĐƯỢC NHẤN MẠNH")
         print("=" * 60)
 
         if emphasized_words:
             for ew in emphasized_words:
-                print(f"\n  ⭐ \"{ew['word']}\" (z={ew['energy_z']:.2f}, +{ew['db_above_mean']:.1f} dB)")
-                print(f"     └─ 🔊 Âm lượng to hơn hẳn (Peak={ew['peak_db']:.1f} dB, TopRMS={ew['top_rms_db']:.1f} dB)")
+                print(f"\n   \"{ew['word']}\" (z={ew['energy_z']:.2f}, +{ew['db_above_mean']:.1f} dB)")
+                print(f"     └─  Âm lượng to hơn hẳn (Peak={ew['peak_db']:.1f} dB, TopRMS={ew['top_rms_db']:.1f} dB)")
         else:
             print("  Không phát hiện từ nào được nhấn mạnh đặc biệt.")
 
         print()
         print("─" * 60)
-        print(f"📝 Nội dung: \"{transcript}\"")
+        print(f" Nội dung: \"{transcript}\"")
         highlighted = ""
         for r in results:
             if r["is_emphasized"]:
                 highlighted += f"**{r['word']}** "
             else:
                 highlighted += f"{r['word']} "
-        print(f"📌 Highlight: {highlighted.strip()}")
+        print(f" Highlight: {highlighted.strip()}")
         print("─" * 60)
 
         return {
@@ -324,12 +285,10 @@ def analyze_emphasis(audio_path):
 
 
 if __name__ == "__main__":
-    DEFAULT_AUDIO = os.path.join(
-        os.path.dirname(CURRENT_DIR), "registered_voices", "vannha-emphasis.m4a"
-    )
+    DEFAULT_AUDIO = os.path.join(os.path.dirname(CURRENT_DIR), "registered_voices", "vannha-emphasis.m4a")
     audio_file = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_AUDIO
     result = analyze_emphasis(audio_file)
     if result:
-        print(f"\n✅ Hoàn tất! Phát hiện {len(result['emphasized'])} từ nhấn mạnh.")
+        print(f"\n Hoàn tất! Phát hiện {len(result['emphasized'])} từ nhấn mạnh.")
     else:
-        print("\n❌ Không thể phân tích file audio.")
+        print("\n Không thể phân tích file audio.")
